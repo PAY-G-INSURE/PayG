@@ -433,7 +433,7 @@ const solutions = [
   {
     icon: Shield,
     title: 'Insurance Access',
-    desc: 'Browse and connect to verified partner insurers. Choose from multiple plan options that suit your life.',
+    desc: 'Explore the health app and review plan funding options while insurer terms are being confirmed.',
   },
   {
     icon: BarChart3,
@@ -501,7 +501,7 @@ const steps = [
   {
     n: '02',
     title: 'Choose a Plan',
-    desc: 'Browse partner insurers and select a plan that fits your needs and budget.',
+    desc: 'Open the health app to review the available funding tiers.',
   },
   {
     n: '03',
@@ -511,7 +511,7 @@ const steps = [
   {
     n: '04',
     title: 'Stay Covered',
-    desc: 'Your coverage activates immediately. Track payments and claims from your dashboard.',
+    desc: 'Review your account and payment history in the health app. Coverage terms require confirmation from the insurer.',
   },
 ]
 

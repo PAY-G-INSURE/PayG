@@ -37,6 +37,7 @@ export default function Payment() {
       email: user?.email || 'user@payg.ng',
       amount: amt,
       reference: initialized.reference,
+      mode: initialized.mode,
       onSuccess: async (response) => {
         try {
           const result = await addPayment(response.reference)
@@ -75,7 +76,7 @@ export default function Payment() {
             <span className="icon text-[#65C37A] text-5xl">check_circle</span>
           </div>
           <h2 className="font-display font-extrabold text-2xl mb-1">Payment Successful!</h2>
-          <p className="text-[#8B949E] text-sm mb-6">₦{creditedAmount.toFixed(2)} added to your insurance wallet</p>
+          <p className="text-[#8B949E] text-sm mb-6">₦{creditedAmount.toFixed(2)} recorded in your wallet</p>
           
           <div className="bg-[#102A18] border border-[#2D4D35] rounded-3xl p-5 mb-5 text-left space-y-3">
             {[
@@ -93,11 +94,11 @@ export default function Payment() {
           </div>
 
           <div className="bg-[#102A18] border border-[#65C37A]/20 rounded-2xl p-4 mb-6 flex gap-3 items-start text-left">
-            <span className="icon text-[#65C37A] text-xl flex-shrink-0">sms</span>
+            <span className="icon text-[#65C37A] text-xl flex-shrink-0">info</span>
             <div>
-              <p className="text-xs font-display font-bold text-[#65C37A] mb-1">SMS Sent ✓</p>
+              <p className="text-xs font-display font-bold text-[#65C37A] mb-1">Payment recorded</p>
               <p className="text-xs text-[#8B949E] italic leading-relaxed">
-                "₦{amt.toLocaleString()} received. Your PAYG coverage is active. Stay healthy! 🛡️"
+                Funding the wallet does not itself confirm an insurer-issued policy or active coverage.
               </p>
             </div>
           </div>
@@ -136,7 +137,7 @@ export default function Payment() {
                 {remaining > 0
                   ? <p className="text-[#8B949E] text-xs font-display">
                       ₦{remaining.toLocaleString()} more for full{' '}
-                      <span className="text-[#65C37A] font-bold">{subscription.plan}</span> coverage
+                      <span className="text-[#65C37A] font-bold">{subscription.plan}</span> funding tier
                     </p>
                   : <p className="text-[#65C37A] text-xs font-display font-bold">🎉 Fully funded this month!</p>}
                 

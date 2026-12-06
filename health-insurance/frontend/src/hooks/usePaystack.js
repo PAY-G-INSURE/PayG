@@ -3,9 +3,12 @@ import { useCallback } from 'react'
 export function usePaystack() {
   const publicKey = import.meta.env.VITE_PAYSTACK_PUBLIC_KEY
 
-  const openPaystack = useCallback(({ email, amount, reference, onSuccess, onClose }) => {
+  const openPaystack = useCallback(({ email, amount, reference, mode, onSuccess, onClose }) => {
     if (!publicKey || !/^pk_(test|live)_/.test(publicKey)) {
       throw new Error('Paystack is not configured. Set VITE_PAYSTACK_PUBLIC_KEY.')
+    }
+    if (mode && !publicKey.startsWith(`pk_${mode}_`)) {
+      throw new Error('Paystack key modes do not match. Contact support before paying.')
     }
     if (typeof window.PaystackPop === 'undefined') {
       throw new Error('Paystack checkout did not load. Check your connection and try again.')

@@ -15,15 +15,11 @@ const ussdRoutes = require('./routes/ussd')
 const airtimeRoutes = require('./routes/airtime')
 const adminRoutes = require('./routes/admin')
 
-// FRONTEND_URL is a comma-separated list of origins. A `*` matches one subdomain label,
-// so `https://*--payg-health.netlify.app` admits Netlify deploy previews and branch deploys.
+// Vercel serves the browser and API on one origin. Extra origins are for local development only.
 const allowedOrigins = (process.env.FRONTEND_URL || 'http://localhost:5174')
   .split(',')
   .map(value => value.trim())
   .filter(Boolean)
-  .map(value => value.includes('*')
-    ? new RegExp(`^${value.split('*').map(part => part.replace(/[.+?^${}()|[\]\\/]/g, '\\$&')).join('[a-z0-9-]+')}$`)
-    : value)
 
 const app = express()
 app.use(helmet())

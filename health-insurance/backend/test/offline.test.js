@@ -6,9 +6,9 @@ test('patched messaging SDK retains its expected local interface', () => {
   assert.equal(typeof sdk.SMS.send, 'function')
 })
 
-test('CORS admits listed origins and wildcard preview origins only', async () => {
+test('CORS admits only explicitly listed cross-origin clients', async () => {
   process.env.NODE_ENV = 'test'
-  process.env.FRONTEND_URL = 'https://payg-health.netlify.app, https://*--payg-health.netlify.app'
+  process.env.FRONTEND_URL = 'http://localhost:5174,https://preview.example.com'
   delete require.cache[require.resolve('../server')]
   const app = require('../server')
   const server = app.listen(0, '127.0.0.1')
@@ -20,12 +20,11 @@ test('CORS admits listed origins and wildcard preview origins only', async () =>
     return response.headers.get('access-control-allow-origin') === origin
   }
   try {
-    assert.ok(await allowed('https://payg-health.netlify.app'))
-    assert.ok(await allowed('https://deploy-preview-12--payg-health.netlify.app'))
-    assert.ok(await allowed('https://develop--payg-health.netlify.app'))
+    assert.ok(await allowed('http://localhost:5174'))
+    assert.ok(await allowed('https://preview.example.com'))
     assert.ok(!(await allowed('https://evil.com')))
-    assert.ok(!(await allowed('https://a.b--payg-health.netlify.app')))
-    assert.ok(!(await allowed('https://develop--payg-health.netlify.app.evil.com')))
+    assert.ok(!(await allowed('https://other.example.com')))
+    assert.ok(!(await allowed('https://preview.example.com.evil.com')))
   } finally {
     server.closeAllConnections()
     await new Promise(resolve => server.close(resolve))

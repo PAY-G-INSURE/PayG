@@ -8,17 +8,7 @@ import Footer from './components/layout/Footer'
 
 import HomePage            from './pages/HomePage'
 import AboutPage           from './pages/AboutPage'
-import PlansPage           from './pages/PlansPage'
-import IndividualSignup    from './pages/auth/IndividualSignup'
-import OrgSignup           from './pages/auth/OrgSignup'
-import OTPPage             from './pages/auth/OTPPage'
-import SuccessPage         from './pages/auth/SuccessPage'
-import ForgotPasswordPage  from './pages/auth/ForgotPasswordPage'
-import IndividualDashboard from './pages/dashboard/IndividualDashboard'
-import CoopDashboard       from './pages/dashboard/CoopDashboard'
 import ProductChoicePage   from './pages/ProductChoicePage'
-
-const DASHBOARD_ROUTES = ['/dashboard', '/coop-dashboard']
 
 function LenisProvider() {
   useEffect(() => {
@@ -41,31 +31,30 @@ function ScrollToTop() {
 
 function AppShell() {
   const location = useLocation()
-  const isDashboard = DASHBOARD_ROUTES.some(r => location.pathname.startsWith(r))
 
   return (
     <>
       <LenisProvider/>
       <ScrollToTop/>
-      {!isDashboard && <Navbar />}
+      <Navbar />
       <AnimatePresence mode="wait">
         <Routes location={location} key={location.pathname}>
           <Route path="/"                  element={<HomePage />} />
           <Route path="/about"             element={<AboutPage />} />
-          <Route path="/plans"             element={<PlansPage />} />
+          <Route path="/plans"             element={<Navigate to="/choose-insurance" replace />} />
           <Route path="/choose-insurance"  element={<ProductChoicePage />} />
           <Route path="/join"              element={<Navigate to="/choose-insurance" replace />} />
-          <Route path="/signup/individual" element={<IndividualSignup />} />
-          <Route path="/signup/organisation" element={<OrgSignup />} />
-          <Route path="/verify"            element={<OTPPage />} />
-          <Route path="/success"           element={<SuccessPage />} />
+          <Route path="/signup/individual" element={<Navigate to="/choose-insurance" replace />} />
+          <Route path="/signup/organisation" element={<Navigate to="/choose-insurance" replace />} />
+          <Route path="/verify"            element={<Navigate to="/choose-insurance" replace />} />
+          <Route path="/success"           element={<Navigate to="/choose-insurance" replace />} />
           <Route path="/login"             element={<Navigate to="/choose-insurance" replace />} />
-          <Route path="/forgot-password"   element={<ForgotPasswordPage />} />
-          <Route path="/dashboard"         element={<IndividualDashboard />} />
-          <Route path="/coop-dashboard"    element={<CoopDashboard />} />
+          <Route path="/forgot-password"   element={<Navigate to="/choose-insurance" replace />} />
+          <Route path="/dashboard"         element={<Navigate to="/choose-insurance" replace />} />
+          <Route path="/coop-dashboard"    element={<Navigate to="/choose-insurance" replace />} />
         </Routes>
       </AnimatePresence>
-      {!isDashboard && <Footer />}
+      <Footer />
     
       
     </>

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext.jsx'
+import { api } from '../utils/api.js'
 
 const T = {
   s0: '#0A1F12', s1: '#102A18', s2: '#173A23',
@@ -100,10 +101,10 @@ export default function Onboarding() {
     if (step === STEPS.length - 1) {
 
       try {
-        const profile = await import('../utils/api.js').then(({ api }) => api.auth.updateProfile({
+        const profile = await api.auth.updateProfile({
           firstName: form.firstName, lastName: form.lastName, dateOfBirth: form.dob, gender: form.gender,
           kinName: form.kinName, kinPhone: form.kinPhone, kinRelation: form.kinRelation,
-        }))
+        })
         await changePlan(form.plan === 'Basic' ? 1 : form.plan === 'Standard' ? 2 : 3)
         login(profile.user); navigate('/dashboard')
       } catch (err) { setErrors({ form: err.message || 'Unable to complete onboarding' }) }

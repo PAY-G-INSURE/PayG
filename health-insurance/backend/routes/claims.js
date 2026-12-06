@@ -37,6 +37,9 @@ router.post(
     body('amountClaimed').isInt({ min: 100 }).withMessage('Amount must be at least ₦100'),
   ],
   async (req, res) => {
+    if (process.env.NODE_ENV === 'production') {
+      return res.status(503).json({ success: false, message: 'Claims are unavailable until insurer policy issuance and claims handling are confirmed.' })
+    }
     const errors = validationResult(req)
     if (!errors.isEmpty()) {
       return res.status(400).json({ success: false, errors: errors.array() })

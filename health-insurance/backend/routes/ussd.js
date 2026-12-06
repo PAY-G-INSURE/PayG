@@ -11,7 +11,7 @@
  *   app.use("/api/ussd", require("./routes/ussd"));
  *
  * Africa's Talking Dashboard → USSD → Callback URL:
- *   https://your-backend.onrender.com/api/ussd?token=AT_USSD_CALLBACK_TOKEN
+ *   https://your-vercel-domain/api/ussd?token=AT_USSD_CALLBACK_TOKEN
  */
 
 const express = require("express");

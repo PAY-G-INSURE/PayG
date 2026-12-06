@@ -8,10 +8,7 @@
       ]
     },
     "payg_health": {
-      "root": "health-insurance/frontend",
-      "rewrites": [
-        { "source": "/(.*)", "destination": "/index.html" }
-      ]
+      "root": "health-insurance/frontend"
     },
     "payg_api": {
       "root": "health-insurance/backend",
@@ -22,8 +19,11 @@
     { "source": "/api", "destination": { "service": "payg_api", "path": "/api" } },
     { "source": "/api/(.*)", "destination": { "service": "payg_api" } },
     { "source": "/health", "destination": { "service": "payg_api", "path": "/health" } },
-    { "source": "/health-insurance", "destination": { "service": "payg_health", "path": "/" } },
-    { "source": "/health-insurance/:path*", "destination": { "service": "payg_health", "path": "/:path*" } },
+    { "source": "/health-insurance", "destination": { "service": "payg_health", "path": "/index.html" } },
+    { "source": "/health-insurance/", "destination": { "service": "payg_health", "path": "/index.html" } },
+    { "source": "/health-insurance/assets/:path*", "destination": { "service": "payg_health", "path": "/assets/:path*" } },
+    { "source": "/health-insurance/favicon.png", "destination": { "service": "payg_health", "path": "/favicon.png" } },
+    { "source": "/health-insurance/:path*", "destination": { "service": "payg_health", "path": "/index.html" } },
     { "source": "/(.*)", "destination": { "service": "payg_main" } }
   ]
 }

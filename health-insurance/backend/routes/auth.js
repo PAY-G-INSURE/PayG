@@ -1,4 +1,5 @@
 const express = require('express')
+const crypto = require('crypto')
 const rateLimit = require('express-rate-limit')
 const { body, validationResult } = require('express-validator')
 
@@ -19,7 +20,9 @@ const otpLimiter = rateLimit({
 })
 
 // ─── Helper: generate 4-digit OTP ────────────────────────────────────────────
-const generateOTP = () => String(Math.floor(1000 + Math.random() * 9000))
+const generateOTP = () => String(crypto.randomInt(1000, 10000))
+const hashOTP = (contact, otp) => crypto.createHmac('sha256', process.env.JWT_SECRET)
+  .update(`${contact}:${otp}`).digest('hex')
 
 // ─── POST /api/auth/send-otp ─────────────────────────────────────────────────
 router.post(
@@ -71,7 +74,7 @@ router.post(
       const otp = generateOTP()
       const expiresAt = new Date(Date.now() + (parseInt(process.env.OTP_EXPIRES_MINUTES) || 10) * 60 * 1000)
 
-      user.otp = otp
+      user.otp = hashOTP(phone || email, otp)
       user.otpExpiresAt = expiresAt
       user.otpAttempts = 0
       await user.save()
@@ -138,7 +141,11 @@ router.post(
       }
 
       // Check OTP
-      if (user.otp !== otp) {
+      const submittedHash = hashOTP(phone || email, otp)
+      const storedHash = String(user.otp || '')
+      const validOTP = /^[a-f0-9]{64}$/i.test(storedHash) &&
+        crypto.timingSafeEqual(Buffer.from(storedHash, 'hex'), Buffer.from(submittedHash, 'hex'))
+      if (!validOTP) {
         return res.status(400).json({
           success: false,
           message: `Incorrect code. ${3 - user.otpAttempts} attempt(s) remaining.`,

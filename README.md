@@ -15,7 +15,7 @@ npm ci
 npm run dev -- --port 5174
 ```
 
-Open the health frontend at `http://localhost:5174/health-insurance/`. Its Vite dev server proxies `/api` to the backend on port 5000.
+Start the backend with `npm run dev` from `health-insurance/backend` in a third terminal. Open the health frontend at `http://localhost:5174/health-insurance/`. Its Vite dev server proxies `/api` to the backend on port 5000.
 
 Configure each package's environment from its `.env.example` before connecting external services. See the package scripts for build and backend commands.
 
@@ -27,14 +27,10 @@ Set `VITE_PAYSTACK_PUBLIC_KEY` in Vercel for the frontend build. Leave `VITE_API
 
 ## Environments and release workflow
 
-| Environment | Branch | Health app | API |
-| --- | --- | --- | --- |
-| Production | `main` | https://payg-health.netlify.app | `payg-health-backend` on Render |
-| Staging | `develop` | https://develop--payg-health.netlify.app | `payg-health-backend-staging` on Render |
-| Preview | each pull request | `deploy-preview-<n>--payg-health.netlify.app` | staging API |
+Vercel is the only deployment target. The current production URL is `https://payg-brown.vercel.app/`; `payginsure.com` is a planned custom domain and should be documented as live only after DNS and Vercel verification. The production project deploys `main`; pull requests receive Vercel previews. Use separate Supabase projects and Paystack test credentials for previews. Configure production and preview variables in Vercel for each service, with backend secrets limited to `payg_api`.
 
-1. Branch from `develop` (`feature/<name>`) and open a pull request into `develop`. CI and a Netlify deploy preview run on the pull request.
-2. After review and green checks, merge into `develop`; the staging site and API update for testing.
-3. Release by opening a pull request from `develop` into `main`. Merging it deploys production.
+1. Branch from `main` and open a pull request into `main`. CI and a Vercel preview run on the pull request.
+2. Verify `/`, `/health-insurance/`, and `/health` on the preview, then test the customer and admin flows against preview data.
+3. Merge after review and green checks. Vercel deploys the three services together to production.
 
-Do not push directly to `main` or `develop`. Per-environment URLs live in each `netlify.toml`; secrets and Paystack keys are set per deploy context in Netlify and per service in Render. Staging uses its own Supabase project and test-mode Paystack and Africa's Talking credentials.
+Insurance plan prices, benefits, policy issuance, and the meaning of active coverage require confirmation from the insurer before live customer payments or coverage claims are enabled. The current wallet and plan logic alone does not issue a policy.

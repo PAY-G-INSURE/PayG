@@ -39,6 +39,7 @@ export default function AdminClaims() {
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState(null);
   const [reviewNote, setReviewNote] = useState("");
+  const [payoutReference, setPayoutReference] = useState("");
   const [amountApproved, setAmountApproved] = useState("");
   const [updating, setUpdating] = useState(false);
   const [page, setPage] = useState(1);
@@ -65,11 +66,13 @@ export default function AdminClaims() {
         status: newStatus,
         reviewNote,
         amountApproved: amountApproved ? Number(amountApproved) : undefined,
+        payoutReference: newStatus === "Paid" ? payoutReference.trim() : undefined,
       });
       setSelected(prev => ({ ...prev, status: newStatus }));
       setClaims(prev => prev.map(c => c._id === selected._id ? { ...c, status: newStatus } : c));
       setReviewNote("");
       setAmountApproved("");
+      setPayoutReference("");
     } catch (e) {
       alert("Update failed: " + e.message);
     } finally {
@@ -172,7 +175,7 @@ export default function AdminClaims() {
                   <td style={{ padding: "14px 16px", color: "#6B7280", fontSize: "12px", whiteSpace: "nowrap" }}>{claim.date}</td>
                   <td style={{ padding: "14px 16px" }}><StatusBadge status={claim.status} /></td>
                   <td style={{ padding: "14px 16px" }}>
-                    <button onClick={() => { setSelected(claim); setReviewNote(claim.reviewNote || ""); setAmountApproved(""); }} style={{ background: "rgba(39,131,61,0.1)", border: "1px solid rgba(39,131,61,0.2)", borderRadius: "8px", padding: "6px 12px", color: "#60a5fa", fontSize: "12px", fontWeight: 600, cursor: "pointer" }}>
+                  <button onClick={() => { setSelected(claim); setReviewNote(claim.reviewNote || ""); setAmountApproved(""); setPayoutReference(""); }} style={{ background: "rgba(39,131,61,0.1)", border: "1px solid rgba(39,131,61,0.2)", borderRadius: "8px", padding: "6px 12px", color: "#60a5fa", fontSize: "12px", fontWeight: 600, cursor: "pointer" }}>
                       Review
                     </button>
                   </td>
@@ -248,6 +251,12 @@ export default function AdminClaims() {
               />
             </div>
 
+            {selected.status === "Approved" && (
+              <div style={{ marginTop: "16px" }}>
+                <label style={{ display: "block", color: "#9CA3AF", fontSize: "12px", fontWeight: 600, marginBottom: "8px" }}>CONFIRMED PAYOUT REFERENCE</label>
+                <input value={payoutReference} onChange={e => setPayoutReference(e.target.value)} placeholder="Reference from the completed bank payout" style={{ width: "100%", boxSizing: "border-box", background: "#0a0a0f", border: "1px solid #1e1e2e", borderRadius: "10px", padding: "10px 14px", color: "#fff", fontSize: "13px" }} />
+              </div>
+            )}
             <div style={{ display: "flex", gap: "10px", marginTop: "20px", flexWrap: "wrap" }}>
               {selected.status !== "Approved" && selected.status !== "Paid" && (
                 <button onClick={() => handleUpdateStatus("Approved")} disabled={updating} style={{ flex: 1, padding: "11px", borderRadius: "10px", border: "none", background: updating ? "#14401f" : "#16A34A", color: "#fff", fontWeight: 700, fontSize: "14px", cursor: updating ? "not-allowed" : "pointer" }}>
@@ -255,7 +264,7 @@ export default function AdminClaims() {
                 </button>
               )}
               {selected.status === "Approved" && (
-                <button onClick={() => handleUpdateStatus("Paid")} disabled={updating} style={{ flex: 1, padding: "11px", borderRadius: "10px", border: "none", background: "#27833D", color: "#fff", fontWeight: 700, fontSize: "14px", cursor: "pointer" }}>
+                <button onClick={() => handleUpdateStatus("Paid")} disabled={updating || !payoutReference.trim()} style={{ flex: 1, padding: "11px", borderRadius: "10px", border: "none", background: "#27833D", color: "#fff", fontWeight: 700, fontSize: "14px", cursor: "pointer" }}>
                   Mark as Paid
                 </button>
               )}

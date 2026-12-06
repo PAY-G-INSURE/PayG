@@ -50,7 +50,7 @@ function CoverageBar({ wallet, price }) {
 
 function StatusBadge({ status }) {
   const cfg = {
-    active:   { bg: 'rgba(52,211,153,0.12)', color: T.green,  dot: T.green,  label: 'Active' },
+    active:   { bg: 'rgba(52,211,153,0.12)', color: T.green,  dot: T.green,  label: 'Funding target met' },
     pending:  { bg: 'rgba(251,146,60,0.12)',  color: T.orange, dot: T.orange, label: 'Pending' },
     inactive: { bg: T.s2,                     color: T.muted,  dot: T.muted,  label: 'Inactive' },
   }
@@ -83,8 +83,8 @@ export default function Dashboard() {
   const pct       = price > 0 ? Math.min((wallet / price) * 100, 100) : 0
   const unread    = notifications.filter(n => !n.read).length
 
-  const daysLeft = subscription.coverageUntil
-    ? Math.max(0, Math.ceil((new Date(subscription.coverageUntil).getTime() - now) / 86400000))
+  const daysLeft = subscription.coverageEndDate
+    ? Math.max(0, Math.ceil((new Date(subscription.coverageEndDate).getTime() - now) / 86400000))
     : 0
 
   const formatDate = d => d ? new Date(d).toLocaleDateString(undefined, { day: '2-digit', month: 'short' }) : ''
@@ -205,7 +205,7 @@ export default function Dashboard() {
             </div>
             {daysLeft > 0 && (
               <p style={{ fontSize: 13, color: T.muted }}>
-                Coverage active for <span style={{ fontWeight: 700, color: T.ink }}>{daysLeft} days</span>
+                App coverage date: <span style={{ fontWeight: 700, color: T.ink }}>{daysLeft} days remaining</span>. Confirm policy status with the insurer.
               </p>
             )}
           </div>
