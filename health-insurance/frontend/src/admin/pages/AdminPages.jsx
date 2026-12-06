@@ -215,7 +215,7 @@ export function AdminTransactions() {
     <div>
       <div style={{ marginBottom: "28px" }}>
         <h1 style={{ margin: "0 0 4px", color: "#fff", fontSize: "24px", fontWeight: 800, fontFamily: "'Inter', sans-serif" }}>Transactions</h1>
-        <p style={{ margin: 0, color: "#6B7280", fontSize: "14px" }}>{total.toLocaleString()} total • Page revenue: <span style={{ color: "#16A34A", fontWeight: 700 }}>₦{totalRevenue.toLocaleString()}</span></p>
+        <p style={{ margin: 0, color: "#6B7280", fontSize: "14px" }}>{total.toLocaleString()} total • Page gross payments: <span style={{ color: "#16A34A", fontWeight: 700 }}>₦{totalRevenue.toLocaleString()}</span></p>
       </div>
 
       {error && <div style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.2)", borderRadius: "12px", padding: "14px 18px", marginBottom: "20px", color: "#f87171", fontSize: "13px" }}>⚠️ {error}</div>}

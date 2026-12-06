@@ -60,11 +60,14 @@ router.post(
       const oldPlan = sub.plan
       sub.plan = newPlanName
 
-      // Reset wallet when changing plan — user pays fresh for new plan
-      if (oldPlan !== newPlanName) {
-        sub.walletBalance = 0
-        sub.status = 'pending'
+      // A plan change must not discard value already paid into the wallet.
+      if (oldPlan !== newPlanName && Number(sub.walletBalance) > 0) {
+        return res.status(409).json({
+          success: false,
+          message: 'Your wallet has a balance. Contact support to transfer or refund it before changing plans.',
+        })
       }
+      if (oldPlan !== newPlanName) sub.status = 'pending'
 
       await sub.save()
 

@@ -237,19 +237,19 @@ function TransactionHistoryModal({ open, onClose, transactions }) {
 const FAQS = [
   {
     q: 'How does the wallet work?',
-    a: "Top up any amount at any time. Once your wallet reaches your plan's monthly price, coverage activates automatically.",
+    a: "Wallet funding is tracked in the app. Reaching a funding target does not by itself issue an insurance policy or confirm coverage.",
   },
   {
     q: 'What happens if my wallet runs out?',
-    a: 'You get a 7-day grace period to top up before coverage pauses. Your plan and policy number are always kept safe.',
+    a: 'Coverage and grace-period terms still require confirmation from the insurer.',
   },
   {
     q: 'How do I file a claim?',
-    a: 'Go to the Claims tab, tap "New Claim", fill in your hospital details and amount, and submit. Claims are reviewed within 3 working days.',
+    a: 'Claims handling will be available after insurer policy issuance and review rules are confirmed.',
   },
   {
     q: 'Which hospitals can I use?',
-    a: 'Any registered partner hospital. Show your policy number at the reception. A full directory is coming soon in-app.',
+    a: 'The partner hospital network has not been confirmed. Do not use the app reference as proof of coverage at a hospital.',
   },
   {
     q: 'Can I fund my wallet with mobile airtime?',
@@ -395,7 +395,7 @@ export default function Profile() {
                     <div className="flex items-center gap-1.5 mt-1">
                       <span className="w-1.5 h-1.5 rounded-full bg-[var(--green)]" />
                       <span className="text-[var(--green)] text-xs font-display font-bold">
-                        {subscription.status === 'active' ? 'Active Member' : 'Member'}
+                        {subscription.status === 'active' ? 'Wallet funded' : 'Member'}
                       </span>
                     </div>
                   </div>
@@ -446,7 +446,7 @@ export default function Profile() {
                     className="w-1.5 h-1.5 rounded-full"
                     style={{ background: subscription.status === 'active' ? 'var(--green)' : 'var(--orange)' }}
                   />
-                  {subscription.status === 'active' ? 'Active' : 'Pending'}
+                  {subscription.status === 'active' ? 'Funding target met' : 'Funding pending'}
                 </span>
               </div>
             </div>

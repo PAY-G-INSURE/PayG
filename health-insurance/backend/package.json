@@ -27,7 +27,8 @@
   },
   "overrides": {
     "axios": "$axios",
-    "joi": "18.2.9",
+    "body-parser": "^2.4.0",
+    "joi": "18.3.2",
     "qs": "^6.16.0"
   }
 }

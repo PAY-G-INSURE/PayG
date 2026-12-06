@@ -90,7 +90,7 @@ async function sendWelcome(phone, firstName) {
 async function sendPaymentReceived(phone, amount, walletBalance) {
   return sendSMS(
     phone,
-    `PAYG: We received ₦${amount.toLocaleString()} payment. Wallet balance: ₦${walletBalance.toLocaleString()}. Keep topping up to stay covered!`
+    `PAYG: We received ₦${amount.toLocaleString()} payment. Wallet balance: ₦${walletBalance.toLocaleString()}. Funding does not itself confirm insurance coverage.`
   );
 }
 

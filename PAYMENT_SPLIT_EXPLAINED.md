@@ -19,7 +19,7 @@ Paystack is not part of a direct SIM airtime deduction, so there is no Paystack 
 
 ## Method 2: Website payment through Paystack
 
-This is the website top-up flow currently implemented:
+This is the test-mode website top-up flow currently implemented. Live payment initialization is disabled until insurer-approved terms and policy issuance are implemented:
 
 1. The customer enters an amount and pays through Paystack.
 2. PAYG waits for Paystack to confirm the payment and return the actual transaction fee.
@@ -46,7 +46,7 @@ For a ₦100 payment, for example, Paystack reports a ₦1.50 fee. Of the remain
 
 ### PAYG settlement account
 
-The nominated PAYG settlement account supplied for this setup is **Zenith Bank, 2275404792**, account name **Ebunoluwa Ayomide Adeyinka**. Confirm the account details and settlement configuration in the Paystack Dashboard before processing live payments; application code does not change the merchant's Paystack payout account.
+Confirm the approved business settlement account in the Paystack Dashboard before processing live payments. Keep bank account details in the authorized finance records, not this repository. Application code does not change the merchant's Paystack payout account.
 
 The PAYG and insurer-profit allocations are currently recorded per confirmed transaction for reconciliation. The insurer-wallet allocation is credited to the app's internal wallet ledger. This does not, by itself, initiate a transfer to the insurer's bank account. Separate bank payouts require the relevant Paystack subaccounts/split configuration and agreement on who bears Paystack fees.
 
@@ -64,9 +64,9 @@ These steps configure the **website Paystack flow** and the PAYG settlement acco
 
 1. In the Dashboard, open **Settings → Accounts**.
 2. Under payout accounts, select **Change** (or the equivalent edit option).
-3. Enter the nominated Zenith Bank details supplied above and allow Paystack to resolve the account name.
+3. Enter the approved business account details from the authorized finance records and allow Paystack to resolve the account name.
 4. Confirm the resolved name and bank details are correct before saving. Only an authorized user should make this change.
-5. Return to **Settings → Accounts** and verify Zenith is shown as the payout account. Application code does not set this destination; Paystack sends the merchant's net settlement there according to its payout schedule.
+5. Return to **Settings → Accounts** and verify the approved account is shown as the payout account. Application code does not set this destination; Paystack sends the merchant's net settlement there according to its payout schedule.
 
 Paystack's current guide: [Add or update a payout bank account](https://support.paystack.com/en/articles/2125314).
 
@@ -113,7 +113,7 @@ The current 10% / 5% / 85% split is an implementation default and must match the
 ### Website Paystack top-up
 
 - Apply `health-insurance/backend/supabase/migrations/20261112_paystack_allocation.sql` to the existing Supabase database before deploying the updated backend. For a new database, use the updated `health-insurance/backend/supabase/schema.sql` instead.
-- Confirm that the Paystack merchant account settles to the nominated PAYG Zenith Bank account above. The settlement destination is configured in Paystack, not in this app.
+- Confirm that the Paystack merchant account settles to the approved business account. The settlement destination is configured in Paystack, not in this app.
 - Confirm with the insurer that the post-fee allocation is **10% PAYG / 5% insurer profit / 85% insurer wallet**, including the rule for retaining wallet value above the plan price.
 - Verify the split examples against the Paystack merchant account's actual fees and the channels customers will use.
 - The app records the PAYG and insurer-profit portions for reconciliation, but does not automatically transfer those portions to separate bank accounts. If separate automatic payouts are required, create/verify the Paystack subaccounts and agree on the split and fee-bearer settings, then implement and verify Paystack split settlement.

@@ -155,6 +155,7 @@ router.patch('/claims/:id', [
   body('status').isIn(['Submitted', 'Under Review', 'Approved', 'Rejected', 'Paid']),
   body('reviewNote').optional().isString().isLength({ max: 1000 }),
   body('amountApproved').optional().isFloat({ min: 0 }),
+  body('payoutReference').optional().isString().trim().isLength({ min: 1, max: 200 }),
 ], async (req, res, next) => {
   const errors = validationResult(req)
   if (!errors.isEmpty()) return res.status(400).json({ success: false, message: 'Invalid claim review details' })
@@ -170,7 +171,16 @@ router.patch('/claims/:id', [
       if (Number(req.body.amountApproved) > Number(claim.amountClaimed)) return res.status(400).json({ success: false, message: 'Approved amount cannot exceed the amount claimed' })
       patch.amountApproved = Number(req.body.amountApproved)
     }
-    if (patch.status === 'paid') patch.paidAt = new Date().toISOString()
+    if (patch.status === 'approved' && patch.amountApproved === undefined && Number(claim.amountApproved) === 0) {
+      patch.amountApproved = Number(claim.amountClaimed)
+    }
+    if (patch.status === 'paid') {
+      if (claim.status !== 'approved' || !req.body.payoutReference?.trim() || Number(claim.amountApproved) <= 0) {
+        return res.status(400).json({ success: false, message: 'An approved claim, approved amount, and confirmed payout reference are required.' })
+      }
+      patch.payoutReference = req.body.payoutReference.trim()
+      patch.paidAt = new Date().toISOString()
+    }
     const rows = await db.update('claims', { id: `eq.${claim.id}` }, patch)
     const updated = rows[0]
     if (updated && ['approved', 'rejected'].includes(updated.status)) {
@@ -205,18 +215,6 @@ router.get('/subscriptions/summary', async (req, res, next) => {
     const summary = { Basic: 0, Standard: 0, Premium: 0 }
     subscriptions.forEach(subscription => { if (summary[subscription.plan] !== undefined) summary[subscription.plan] += 1 })
     res.json({ success: true, summary })
-  } catch (error) { next(error) }
-})
-
-router.patch('/subscriptions/:userId/wallet', [body('amount').isFloat()], async (req, res, next) => {
-  const errors = validationResult(req)
-  if (!errors.isEmpty()) return res.status(400).json({ success: false, message: 'A numeric amount is required' })
-  try {
-    const sub = (await db.select('subscriptions', { userId: `eq.${req.params.userId}`, limit: 1 }))[0]
-    if (!sub) return res.status(404).json({ success: false, message: 'Subscription not found' })
-    const nextBalance = Math.max(0, Number(sub.walletBalance) + Number(req.body.amount))
-    const rows = await db.update('subscriptions', { id: `eq.${sub.id}` }, { walletBalance: nextBalance, updatedAt: new Date().toISOString() })
-    res.json({ success: true, subscription: rows[0] })
   } catch (error) { next(error) }
 })
 

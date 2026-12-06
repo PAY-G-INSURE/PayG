@@ -37,17 +37,13 @@ The initial setup creates an empty database. To carry forward existing MongoDB d
 
 See `.env.example` for the full local template. Do not commit `.env` or real credentials.
 
-## Render deployment
-
-Create a Node Web Service for `health-insurance/backend`; use `npm install` for the build command and `npm start` for the start command. Set all required values from `.env.example` in Render's Environment settings. The server listens on Render's `PORT` and binds to `0.0.0.0`.
-
-After deploy, check `https://<service>.onrender.com/health`. It confirms that Supabase settings are present; make a protected API request as well to confirm the credentials and schema work.
-
 ## Vercel Services deployment
 
 The repository root is one Vercel Services project with three services declared in the root `vercel.json`: the marketing app, this insurance frontend, and this Express API. Set the Vercel Root Directory to the repository root and the project framework to **Services**. Public routes are `/`, `/health-insurance/*`, and `/api/*`, all on the same domain. The frontend calls `/api` on that same origin by default.
 
 Configure the backend service's environment with `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `JWT_SECRET`, `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH`, `PAYSTACK_SECRET_KEY`, and any Africa's Talking credentials. Set `FRONTEND_URL` to the production site origin and any preview origins that should be allowed. Configure `VITE_PAYSTACK_PUBLIC_KEY` for the frontend build. Leave `VITE_API_BASE_URL` unset so the browser uses same-origin `/api`. Never put server secrets in `VITE_` variables. After setting or changing variables, redeploy the project.
+
+Live Paystack payment initialization and production claim submission currently return 503. Insurer-approved terms, policy issuance, and claims handling are not yet implemented. Test-mode payment flows can be exercised in a preview, but a wallet funding threshold must not be represented as an insurer-issued policy.
 
 Apply the Supabase schema before deploying, then verify `/health` reports `db: connected`. The API's `/health` endpoint and all `/api/*` routes are routed to the backend service.
 

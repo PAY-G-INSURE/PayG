@@ -64,9 +64,9 @@ export default function AdminOverview() {
           <StatCard label="Total Users"        value={(s.totalUsers || 0).toLocaleString()}                        icon="group"                 color="#27833D" />
           <StatCard label="Active Coverage"    value={(s.activeSubscriptions || 0).toLocaleString()}               icon="verified_user"          color="#16A34A" sub={`${s.pendingSubscriptions || 0} pending`} />
           <StatCard label="Claims Pending"     value={s.claimsPending || 0}                                        icon="medical_services"       color="#86A95E" sub={`${s.claimsUnderReview || 0} under review`} />
-          <StatCard label="Revenue This Month" value={`₦${((s.revenueMonth || 0)/1000).toFixed(0)}k`}             icon="payments"               color="#8B5CF6" sub={`₦${((s.revenueToday || 0)/1000).toFixed(1)}k today`} />
+          <StatCard label="Gross Payments This Month" value={`₦${((s.revenueMonth || 0)/1000).toFixed(0)}k`}             icon="payments"               color="#8B5CF6" sub={`₦${((s.revenueToday || 0)/1000).toFixed(1)}k today`} />
           <StatCard label="Total Wallet Funds" value={`₦${((s.totalWalletBalance || 0)/1000000).toFixed(2)}M`}    icon="account_balance_wallet" color="#06B6D4" />
-          <StatCard label="Revenue This Week"  value={`₦${((s.revenueWeek || 0)/1000).toFixed(0)}k`}             icon="trending_up"            color="#10B981" />
+          <StatCard label="Gross Payments This Week"  value={`₦${((s.revenueWeek || 0)/1000).toFixed(0)}k`}             icon="trending_up"            color="#10B981" />
         </>}
       </div>
 

@@ -29,5 +29,4 @@ export const getClaims = (params = {}) => adminFetch(`/claims?${new URLSearchPar
 export const updateClaim = (id, body) => adminFetch(`/claims/${id}`, { method: 'PATCH', body: JSON.stringify(body) })
 export const getTransactions = (params = {}) => adminFetch(`/transactions?${new URLSearchParams(params)}`)
 export const getSubscriptionSummary = () => adminFetch('/subscriptions/summary')
-export const adjustWallet = (userId, body) => adminFetch(`/subscriptions/${userId}/wallet`, { method: 'PATCH', body: JSON.stringify(body) })
 export const sendBroadcast = body => adminFetch('/broadcast', { method: 'POST', body: JSON.stringify(body) })

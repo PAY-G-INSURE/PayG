@@ -90,7 +90,7 @@ const label = (text) => (
 )
 
 export default function Claims() {
-  const { claims, submitClaim, subscription } = useApp()
+  const { claims, submitClaim } = useApp()
 
   const [showForm, setShowForm] = useState(false)
   const [form, setForm]         = useState({ type: '', description: '', amount: '' })
@@ -147,7 +147,7 @@ export default function Claims() {
             <span className="icon" style={{ fontSize: 48, color: T.border, display: 'block', marginBottom: 14 }}>receipt_long</span>
             <h3 style={{ fontWeight: 800, fontSize: 18, color: T.ink, marginBottom: 8 }}>No claims yet</h3>
             <p style={{ fontSize: 14, color: T.muted, maxWidth: 260, margin: '0 auto 24px', lineHeight: 1.6 }}>
-              Submit a claim for any medical expenses covered under your {subscription.plan} plan.
+              Claims can be submitted after insurer policy and claims handling are confirmed.
             </p>
             <button onClick={() => setShowForm(true)} style={{
               background: `var(--t6)`,
@@ -217,7 +217,7 @@ export default function Claims() {
           <div>
             <p style={{ fontSize: 12, fontWeight: 700, color: T.t4, marginBottom: 4 }}>How claims work</p>
             <p style={{ fontSize: 12, color: '#5EEAD4', lineHeight: 1.6 }}>
-              Submit your claim with a description and amount. Our team reviews within 3–5 business days. Approved claims are paid directly to your bank account.
+              Submit your claim with a description and amount. Our team will review it and contact you about the outcome and any supporting documents needed.
             </p>
           </div>
         </div>
