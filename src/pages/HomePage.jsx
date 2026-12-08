@@ -267,7 +267,7 @@ function LogoIntro() {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const timer = window.setTimeout(() => {
       setVisible(false)
-    }, reducedMotion ? 500 : 2200)
+    }, reducedMotion ? 500 : 2700)
 
     return () => {
       window.clearTimeout(timer)
