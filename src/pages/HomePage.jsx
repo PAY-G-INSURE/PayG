@@ -47,9 +47,11 @@ function AnimatedLogo() {
     })
   }, [])
 
-  useFrame(() => {
+  useFrame(({ pointer }) => {
     if (!groupRef.current) return
     groupRef.current.rotation.y += 0.008
+    groupRef.current.rotation.x += (pointer.y * 0.12 - groupRef.current.rotation.x) * 0.035
+    groupRef.current.rotation.z += (-pointer.x * 0.08 - groupRef.current.rotation.z) * 0.035
   })
 
   if (!geometry) return null
@@ -560,6 +562,59 @@ function HowItWorks() {
   )
 }
 
+/* ── CINEMATIC SCROLL STORY ── */
+const storySteps = [
+  { kicker: '01 / EARN', title: 'Income is not always predictable.', body: 'PayG starts with the reality of daily, seasonal, and informal work — without forcing it into a monthly box.', tone: 'story-card--green' },
+  { kicker: '02 / CONTRIBUTE', title: 'Small contributions add up.', body: 'Choose the available contribution path for your plan and keep a clear view of every payment as you go.', tone: 'story-card--lime' },
+  { kicker: '03 / COVER', title: 'Stay connected to your cover.', body: 'Your account keeps your plan, contribution history, and next steps close at hand.', tone: 'story-card--dark' },
+]
+
+function StorySection() {
+  const sectionRef = useRef(null)
+  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start start', 'end end'] })
+  const visualY = useTransform(scrollYProgress, [0, 1], ['-6%', '6%'])
+  const visualRotate = useTransform(scrollYProgress, [0, 1], [-5, 5])
+  const progressScale = useTransform(scrollYProgress, [0, 1], [0, 1])
+
+  return (
+    <section className="story-section" ref={sectionRef}>
+      <div className="story-section__progress" aria-hidden="true"><motion.span style={{ scaleY: progressScale }} /></div>
+      <div className="container story-section__grid">
+        <div className="story-section__intro">
+          <span className="section-eyebrow">The PayG way</span>
+          <h2 className="section-title">A better rhythm for staying covered.</h2>
+          <p className="section-subtitle">Scroll through the journey from everyday work to everyday protection.</p>
+        </div>
+        <div className="story-section__visual" aria-hidden="true">
+          <motion.div className="story-orb" style={{ y: visualY, rotate: visualRotate }}>
+            <div className="story-orb__ring story-orb__ring--outer" />
+            <div className="story-orb__ring story-orb__ring--inner" />
+            <div className="story-orb__core"><Shield size={54} strokeWidth={1.3} /></div>
+            <span className="story-orb__label">PAYG / INSURE</span>
+          </motion.div>
+        </div>
+        <div className="story-section__steps">
+          {storySteps.map((step, i) => (
+            <StoryCard key={step.kicker} step={step} index={i} scrollYProgress={scrollYProgress} />
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function StoryCard({ step, index, scrollYProgress }) {
+  const y = useTransform(scrollYProgress, [0, 1], [index * 24, -index * 24])
+
+  return (
+    <motion.article className={`story-card ${step.tone}`} style={{ y }}>
+      <span className="story-card__kicker">{step.kicker}</span>
+      <h3>{step.title}</h3>
+      <p>{step.body}</p>
+    </motion.article>
+  )
+}
+
 /* ─────────────────────────────────────────
    CTA BANNER
 ───────────────────────────────────────── */
@@ -644,6 +699,7 @@ export default function HomePage() {
     <PageWrapper>
       <HeroSection />
       <StatsBar />
+      <StorySection />
       <ProblemSection />
       <SolutionSection />
       <HowItWorks />

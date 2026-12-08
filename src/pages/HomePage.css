@@ -140,7 +140,10 @@
   overflow: hidden;
   z-index: 1;
   isolation: isolate;
+  cursor: grab;
 }
+
+.hero__canvas-wrap:active { cursor: grabbing; }
 
 .hero__canvas-glow {
   position: absolute;
@@ -214,6 +217,58 @@
   color: var(--text-muted);
   font-weight: 500;
 }
+
+/* ── Cinematic scrollytelling ── */
+.story-section {
+  position: relative;
+  min-height: 220vh;
+  background: #eaf2e9;
+  overflow: clip;
+}
+
+.story-section::before,
+.story-section::after {
+  content: '';
+  position: absolute;
+  width: 34rem;
+  height: 34rem;
+  border-radius: 50%;
+  filter: blur(12px);
+  opacity: .35;
+  pointer-events: none;
+}
+.story-section::before { background: #c9df9c; top: 8%; right: -12rem; }
+.story-section::after { background: #b5d8ca; bottom: 5%; left: -14rem; }
+
+.story-section__grid {
+  min-height: 220vh;
+  display: grid;
+  grid-template-columns: minmax(250px, .75fr) minmax(260px, 1fr);
+  grid-template-rows: 100vh 100vh;
+  align-items: center;
+  gap: 2rem 5rem;
+  position: relative;
+  z-index: 1;
+}
+.story-section__intro { position: sticky; top: 22vh; align-self: start; padding-top: 20vh; }
+.story-section__intro .section-title { max-width: 8ch; }
+.story-section__visual { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 14vh; height: 72vh; display: grid; place-items: center; }
+.story-orb { width: min(36vw, 430px); aspect-ratio: 1; border-radius: 50%; position: relative; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #d9efca 0 8%, #84a84a 28%, #166534 72%); box-shadow: 0 2rem 6rem rgba(20,83,45,.22); }
+.story-orb__ring { position: absolute; border: 1px solid rgba(255,255,255,.6); border-radius: 50%; transform: rotate(-25deg); }
+.story-orb__ring--outer { inset: -10%; border-width: 1px 0; }
+.story-orb__ring--inner { inset: 12%; border-style: dashed; opacity: .5; }
+.story-orb__core { width: 42%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; color: #fff; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.35); backdrop-filter: blur(12px); }
+.story-orb__label { position: absolute; bottom: 16%; color: rgba(255,255,255,.72); font-size: .68rem; letter-spacing: .18em; }
+.story-section__steps { grid-column: 1; grid-row: 2; display: flex; flex-direction: column; gap: 1rem; padding-bottom: 18vh; }
+.story-card { padding: 1.5rem 1.6rem; border-radius: var(--radius-xl); border: 1px solid rgba(255,255,255,.5); box-shadow: 0 1rem 3rem rgba(20,83,45,.1); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+.story-card--green { background: rgba(22,101,52,.92); color: #fff; }
+.story-card--lime { background: rgba(215,234,181,.84); color: var(--text); }
+.story-card--dark { background: rgba(31,41,55,.94); color: #fff; }
+.story-card__kicker { font-size: .7rem; font-weight: 800; letter-spacing: .14em; opacity: .66; }
+.story-card h3 { margin: .6rem 0 .4rem; font-size: 1.25rem; line-height: 1.2; }
+.story-card p { font-size: .92rem; line-height: 1.65; opacity: .74; max-width: 36ch; }
+.story-section__progress { position: absolute; z-index: 2; left: max(1rem, calc((100vw - var(--container)) / 2)); top: 20vh; bottom: 20vh; width: 2px; background: rgba(22,101,52,.16); }
+.story-section__progress span { display: block; width: 100%; height: 100%; transform-origin: top; background: var(--primary); }
 
 /* ── Problem section ── */
 .problem-section {
@@ -486,6 +541,15 @@
 }
 
 @media (max-width: 768px) {
+  .story-section, .story-section__grid { min-height: auto; }
+  .story-section__grid { display: flex; flex-direction: column; align-items: stretch; gap: 2rem; padding-top: 6rem; padding-bottom: 6rem; }
+  .story-section__intro { position: static; padding-top: 0; }
+  .story-section__intro .section-title { max-width: 12ch; }
+  .story-section__visual { position: relative; top: auto; order: 2; height: 48vh; }
+  .story-orb { width: min(78vw, 360px); }
+  .story-section__steps { order: 3; padding-bottom: 0; }
+  .story-section__progress { display: none; }
+
   .hero__inner {
     grid-template-columns: 1fr;
     padding-block: 3.5rem 2rem;
