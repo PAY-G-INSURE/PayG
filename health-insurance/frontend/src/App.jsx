@@ -24,10 +24,12 @@ import {
 } from './admin/pages/AdminPages'
 
 export default function App() {
+  const basename = import.meta.env.VITE_APP_BASE_PATH || '/'
+
   return (
     <AdminProvider>
       <AppProvider>
-        <BrowserRouter basename="/health-insurance">
+        <BrowserRouter basename={basename}>
           <Routes>
 
             {/* ── Public routes ── */}

@@ -25,6 +25,18 @@ The repository root is one Vercel Services project with three independently buil
 
 Set `VITE_PAYSTACK_PUBLIC_KEY` in Vercel for the frontend build. Leave `VITE_API_BASE_URL` unset so the insurance app uses same-origin `/api`. Configure the API service's Supabase, JWT, admin, Paystack secret, Africa's Talking, and `FRONTEND_URL` values in Vercel's environment settings. Keep server secrets out of all `VITE_` variables. After setting the variables, redeploy to apply them.
 
+### Separate health-insurance frontend
+
+Alternatively, deploy `health-insurance/frontend` as its own Vercel project. Use that folder as the Root Directory, choose the Vite framework, use `npm run build` as the Build Command, and `dist` as the Output Directory. Set:
+
+```text
+VITE_APP_BASE_PATH=/
+VITE_API_BASE_URL=https://payg-brown.vercel.app/api
+VITE_PAYSTACK_PUBLIC_KEY=<public-key>
+```
+
+In the marketing-site project, set `VITE_HEALTH_INSURANCE_URL` to the new frontend URL. Set the API's `FRONTEND_URL` to that same URL so cross-origin authentication requests are allowed.
+
 ## Environments and release workflow
 
 Vercel is the only deployment target. The current production URL is `https://payg-brown.vercel.app/`; `payginsure.com` is a planned custom domain and should be documented as live only after DNS and Vercel verification. The production project deploys `main`; pull requests receive Vercel previews. Use separate Supabase projects and Paystack test credentials for previews. Configure production and preview variables in Vercel for each service, with backend secrets limited to `payg_api`.

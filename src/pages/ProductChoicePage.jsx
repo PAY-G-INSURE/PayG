@@ -27,9 +27,10 @@ export default function ProductChoicePage() {
 
   function continueToProduct() {
     if (selected === 'health') {
-      const healthAppUrl = import.meta.env.DEV
-        ? 'http://localhost:5174/health-insurance'
-        : '/health-insurance'
+      const configuredUrl = import.meta.env.VITE_HEALTH_INSURANCE_URL?.replace(/\/$/, '')
+      const healthAppUrl = configuredUrl || (import.meta.env.DEV
+        ? 'http://localhost:5174'
+        : '/health-insurance')
       window.location.assign(`${healthAppUrl}/auth`)
       return
     }
