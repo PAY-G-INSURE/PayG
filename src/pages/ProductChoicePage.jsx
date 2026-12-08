@@ -27,7 +27,10 @@ export default function ProductChoicePage() {
 
   function continueToProduct() {
     if (selected === 'health') {
-      window.location.assign('/health-insurance/auth')
+      const healthAppUrl = import.meta.env.DEV
+        ? 'http://localhost:5174/health-insurance'
+        : '/health-insurance'
+      window.location.assign(`${healthAppUrl}/auth`)
       return
     }
     if (selected === 'life') {
