@@ -1,7 +1,6 @@
-import { useRef, useState, useEffect, Suspense } from 'react'
+import { lazy, useRef, useState, useEffect, Suspense } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, useScroll, useTransform, AnimatePresence } from 'framer-motion'
-import { Canvas, useFrame } from '@react-three/fiber'
 import { useInView } from 'react-intersection-observer'
 import { useCountUp } from 'react-countup'
 import {
@@ -12,64 +11,12 @@ import {
 import PageWrapper from '../components/ui/PageWrapper'
 import { fadeUp, staggerContainer, transition } from '../utils/animations'
 import './HomePage.css'
-import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader'
-import * as THREE from 'three'
+const LogoScene = lazy(() => import('../components/branding/LogoScene'))
 
 
 /* ─────────────────────────────────────────
    3D ANIMATED SHIELD
 ───────────────────────────────────────── */
-import { Environment } from '@react-three/drei'
-function AnimatedLogo() {
-  const groupRef = useRef()
-  const [geometry, setGeometry] = useState(null)
-
-  useEffect(() => {
-    const loader = new SVGLoader()
-    loader.load('/logo-white.svg', (data) => {
-      const shapes = []
-      for (const path of data.paths) {
-        for (const shape of SVGLoader.createShapes(path)) {
-          shapes.push(shape)
-        }
-      }
-      if (shapes.length > 0) {
-        const geo = new THREE.ExtrudeGeometry(shapes, {
-          depth: 20,
-          bevelEnabled: true,
-          bevelThickness: 4,
-          bevelSize: 2.5,
-          bevelSegments: 6,
-        })
-        geo.center()
-        setGeometry(geo)
-      }
-    })
-  }, [])
-
-  useFrame(({ pointer }) => {
-    if (!groupRef.current) return
-    groupRef.current.rotation.y += 0.008
-    groupRef.current.rotation.x += (pointer.y * 0.12 - groupRef.current.rotation.x) * 0.035
-    groupRef.current.rotation.z += (-pointer.x * 0.08 - groupRef.current.rotation.z) * 0.035
-  })
-
-  if (!geometry) return null
-
-  return (
-    <group ref={groupRef} scale={[0.006, -0.006, 0.006]}>
-      <mesh geometry={geometry}>
-        <meshStandardMaterial
-          color="#C0C8D8"
-          metalness={0.95}
-          roughness={0.05}
-          emissive="#4466AA"
-          emissiveIntensity={0.08}
-        />
-      </mesh>
-    </group>
-  )
-}
 
 /* ─────────────────────────────────────────
    HERO CAROUSEL
@@ -109,11 +56,57 @@ const heroSlides = [
   },
 ]
 
+function DeferredLogo({ className = '', scale, environment = true, intro = false }) {
+  const [enabled, setEnabled] = useState(false)
+  const [ready, setReady] = useState(false)
+
+  useEffect(() => {
+    const start = () => setEnabled(true)
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      start()
+      return undefined
+    }
+    if ('requestIdleCallback' in window) {
+      const idleId = window.requestIdleCallback(start, { timeout: 700 })
+      return () => window.cancelIdleCallback(idleId)
+    }
+    const timer = window.setTimeout(start, 120)
+    return () => window.clearTimeout(timer)
+  }, [])
+
+  return (
+    <div className={`logo-visual ${intro ? 'logo-visual--intro' : ''} ${className}`} aria-hidden="true">
+      <img
+        className={`logo-poster ${ready ? 'logo-poster--hidden' : ''}`}
+        src="/logo-white.png"
+        alt=""
+      />
+      {enabled && (
+        <div className={`logo-scene ${ready ? 'logo-scene--ready' : ''}`}>
+          <Suspense fallback={null}>
+            <LogoScene
+              scale={scale}
+              environment={environment}
+              onReady={() => setReady(true)}
+            />
+          </Suspense>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function HeroSection() {
   const [current, setCurrent] = useState(0)
   const navigate = useNavigate()
-  const { scrollY } = useScroll()
-  const y = useTransform(scrollY, [0, 800], [0, 40])
+  const heroRef = useRef(null)
+  const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] })
+  const contentY = useTransform(scrollYProgress, [0, 1], [0, -88])
+  const contentOpacity = useTransform(scrollYProgress, [0, .72, 1], [1, .9, 0])
+  const contentScale = useTransform(scrollYProgress, [0, 1], [1, .96])
+  const canvasY = useTransform(scrollYProgress, [0, 1], [0, 120])
+  const canvasRotate = useTransform(scrollYProgress, [0, 1], [0, 4])
+  const canvasOpacity = useTransform(scrollYProgress, [0, .8, 1], [1, .8, 0])
   useEffect(() => {
     const id = setInterval(() => {
       setCurrent(c => (c + 1) % heroSlides.length)
@@ -130,6 +123,7 @@ function HeroSection() {
   return (
     <section
       className="hero"
+      ref={heroRef}
       style={{ background: slide.bg, transition: 'background 1.2s ease' }}
     >
       {/* Animated background blobs */}
@@ -154,7 +148,7 @@ function HeroSection() {
       <div className="container hero__inner">
 
         {/* Left — Text content */}
-        <motion.div className="hero__content" style={{ y }}>
+        <motion.div className="hero__content" style={{ y: contentY, opacity: contentOpacity, scale: contentScale }}>
           <AnimatePresence mode="wait">
             <motion.div
               key={current}
@@ -235,27 +229,9 @@ function HeroSection() {
           initial={{ opacity: 0, scale: .75 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 1.1, ease: [.22, 1, .36, 1], delay: .25 }}
-          style={{ position: 'relative', zIndex: 1 }}
+          style={{ position: 'relative', zIndex: 1, y: canvasY, rotate: canvasRotate, opacity: canvasOpacity }}
         >
-          <Canvas camera={{ position: [0, 0, 4.5], fov: 42 }} style={{ width: '100%', height: '100%' }}>
-            <Suspense fallback={null}>
-              <ambientLight intensity={1.2} />
-              <pointLight position={[5, 5, 5]} intensity={3} color="#ffffff" />
-              <pointLight position={[-5, -5, -5]} intensity={1.5} color="#C0C0C0" />
-              <pointLight position={[0, 5, -5]} intensity={1} color="#aaaaff" />
-              <pointLight position={[0, -5, 5]} intensity={0.8} color="#ffffff" />
-              <spotLight
-                position={[0, 10, 5]}
-                angle={0.25}
-                penumbra={1}
-                intensity={3}
-                color="#ffffff"
-                castShadow
-              />
-              <AnimatedLogo />
-              <Environment preset="studio" />
-            </Suspense>
-          </Canvas>
+          <DeferredLogo scale={[0.006, -0.006, 0.006]} />
           <div className="hero__canvas-glow" aria-hidden="true" />
         </motion.div>
       </div>
@@ -278,6 +254,69 @@ function HeroSection() {
         </svg>
       </div>
     </section>
+  )
+}
+
+function LogoIntro() {
+  // The opening animation is intentionally shown on every refresh.
+  const [visible, setVisible] = useState(true)
+
+  useEffect(() => {
+    if (!visible) return undefined
+    document.body.style.overflow = 'hidden'
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const timer = window.setTimeout(() => {
+      setVisible(false)
+    }, reducedMotion ? 500 : 2200)
+
+    return () => {
+      window.clearTimeout(timer)
+      document.body.style.overflow = ''
+    }
+  }, [visible])
+
+  return (
+    <AnimatePresence>
+      {visible && (
+        <motion.div
+          className="logo-intro"
+          initial={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: .55, ease: [.22, 1, .36, 1] }}
+          aria-label="Loading PayG Insure"
+        >
+          <motion.div
+            className="logo-intro__mark"
+            initial={{ opacity: 0, left: '16%', top: '18%', x: '-50%', y: '-50%', scale: .65, rotate: -10 }}
+            animate={{
+              opacity: 1,
+              left: ['16%', '70%', '30%', '62%', '50%'],
+              top: ['18%', '22%', '68%', '64%', '45%'],
+              x: '-50%',
+              y: '-50%',
+              scale: [.65, .56, .6, .56, 1],
+              rotate: [-10, 45, -30, 18, 0],
+            }}
+            transition={{
+              duration: 1.75,
+              delay: .05,
+              times: [0, .18, .4, .64, 1],
+              ease: [.16, 1, .3, 1],
+            }}
+          >
+            <DeferredLogo scale={[0.008, -0.008, 0.008]} environment={false} intro />
+          </motion.div>
+          <motion.span
+            className="logo-intro__caption"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: .45, delay: 1.15, ease: 'easeOut' }}
+          >
+            Health cover for the way you work
+          </motion.span>
+        </motion.div>
+      )}
+    </AnimatePresence>
   )
 }
 
@@ -697,6 +736,7 @@ function CTABanner() {
 export default function HomePage() {
   return (
     <PageWrapper>
+      <LogoIntro />
       <HeroSection />
       <StatsBar />
       <StorySection />
