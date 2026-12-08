@@ -23,7 +23,7 @@
     { "source": "/health-insurance/", "destination": { "service": "payg_health", "path": "/index.html" } },
     { "source": "/health-insurance/assets/:path*", "destination": { "service": "payg_health", "path": "/assets/:path*" } },
     { "source": "/health-insurance/favicon.png", "destination": { "service": "payg_health", "path": "/favicon.png" } },
-    { "source": "/health-insurance/:path*", "destination": { "service": "payg_health", "path": "/index.html" } },
+    { "source": "/health-insurance/(.*)", "destination": { "service": "payg_health", "path": "/index.html" } },
     { "source": "/(.*)", "destination": { "service": "payg_main" } }
   ]
 }
