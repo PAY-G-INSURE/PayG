@@ -35,7 +35,7 @@ VITE_API_BASE_URL=https://payg-brown.vercel.app/api
 VITE_PAYSTACK_PUBLIC_KEY=<public-key>
 ```
 
-In the marketing-site project, set `VITE_HEALTH_INSURANCE_URL` to the new frontend URL. Set the API's `FRONTEND_URL` to that same URL so cross-origin authentication requests are allowed.
+In the marketing-site project, set `VITE_HEALTH_INSURANCE_URL=https://payg-health.vercel.app`. Set the API's `FRONTEND_URL=https://payg-health.vercel.app` so cross-origin authentication requests are allowed.
 
 ## Environments and release workflow
 

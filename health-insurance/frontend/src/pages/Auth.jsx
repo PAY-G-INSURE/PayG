@@ -12,6 +12,22 @@ const T = {
 }
 
 const css = `
+  .auth-page {
+    min-height: 100vh; position: relative; overflow: hidden;
+    background: radial-gradient(circle at 12% 12%, rgba(101,195,122,.18), transparent 30%), radial-gradient(circle at 92% 82%, rgba(157,187,117,.12), transparent 28%), linear-gradient(145deg, #07180e 0%, #0A1F12 48%, #102A18 100%);
+  }
+  .auth-page::before { content: ''; position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px); background-size: 44px 44px; mask-image: linear-gradient(to bottom, rgba(0,0,0,.7), transparent 80%); }
+  .auth-glass-orb { position: fixed; border-radius: 999px; pointer-events: none; filter: blur(2px); opacity: .7; }
+  .auth-glass-orb--one { width: 240px; height: 240px; top: 8%; left: -90px; background: rgba(101,195,122,.16); box-shadow: 0 0 100px rgba(101,195,122,.18); }
+  .auth-glass-orb--two { width: 300px; height: 300px; right: -120px; bottom: 5%; background: rgba(157,187,117,.12); box-shadow: 0 0 120px rgba(157,187,117,.16); }
+  .auth-card { width: min(100%, 480px); min-height: calc(100vh - 64px); margin: 32px auto; padding: 24px clamp(22px, 5vw, 42px) 18px; box-sizing: border-box; background: linear-gradient(145deg, rgba(23,58,35,.78), rgba(10,31,18,.72)); border: 1px solid rgba(190,235,194,.18); border-radius: 30px; box-shadow: 0 28px 90px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.08); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
+  .auth-card__eyebrow { color: ${T.t4}; font-size: 10px; font-weight: 800; letter-spacing: 1.7px; text-transform: uppercase; margin: 0 0 12px; }
+  .auth-card h1 { text-wrap: balance; }
+  .auth-card .auth-tab:hover:not(:disabled) { color: ${T.t4}; }
+  .auth-card .auth-input:hover, .auth-card .auth-otp:hover { border-color: rgba(101,195,122,.65); }
+  .auth-card .teal-btn { box-shadow: 0 12px 26px rgba(39,131,61,.28); }
+  @media (max-width: 560px) { .auth-card { min-height: 100vh; margin: 0; border-radius: 0; border-left: 0; border-right: 0; padding-top: 24px; } .auth-glass-orb--one { left: -150px; } .auth-glass-orb--two { right: -180px; } }
+  @media (prefers-reduced-motion: reduce) { .auth-card, .auth-input, .auth-otp, .teal-btn { transition: none !important; } }
   @keyframes spin { to { transform: rotate(360deg); } }
   .auth-spin { animation: spin 0.8s linear infinite; }
   .auth-input {
@@ -142,23 +158,21 @@ export default function Auth() {
   }
 
   return (
-    <div style={{
-      minHeight: '100vh', background: T.s0, color: T.ink,
-      display: 'flex', flexDirection: 'column',
-      maxWidth: 480, margin: '0 auto', padding: '0 24px',
-      position: 'relative',
-    }}>
+    <div className="auth-page" style={{ color: T.ink, display: 'flex', flexDirection: 'column' }}>
       <style>{css}</style>
+
+      <div className="auth-glass-orb auth-glass-orb--one" aria-hidden="true" />
+      <div className="auth-glass-orb auth-glass-orb--two" aria-hidden="true" />
 
       {/* ambient glow */}
       <div style={{
         position: 'fixed', top: 0, left: '50%', transform: 'translateX(-50%)',
         width: 500, height: 300,
-        background: 'none',
+        background: 'radial-gradient(circle, rgba(101,195,122,.13), transparent 68%)',
         pointerEvents: 'none', zIndex: 0,
       }} />
 
-      <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+      <div className="auth-card" style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column' }}>
 
         {/* Back */}
         <div style={{ paddingTop: 36 }}>
@@ -182,6 +196,8 @@ export default function Auth() {
           </div>
           <span style={{ fontWeight: 900, fontSize: 20, color: T.t4, letterSpacing: -0.5 }}>PAYG</span>
         </div>
+
+        <p className="auth-card__eyebrow">Secure health cover</p>
 
         {/* ── STEP 1: Input ───────────────────────────────────────────────── */}
         {step === 'input' && (

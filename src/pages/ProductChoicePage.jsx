@@ -30,7 +30,7 @@ export default function ProductChoicePage() {
       const configuredUrl = import.meta.env.VITE_HEALTH_INSURANCE_URL?.replace(/\/$/, '')
       const healthAppUrl = configuredUrl || (import.meta.env.DEV
         ? 'http://localhost:5174'
-        : '/health-insurance')
+        : 'https://payg-health.vercel.app')
       window.location.assign(`${healthAppUrl}/auth`)
       return
     }
