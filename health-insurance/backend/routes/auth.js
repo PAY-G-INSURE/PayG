@@ -8,6 +8,7 @@ const User = require('../models/User')
 const Subscription = require('../models/Subscription')
 const { signToken, protect } = require('../middleware/auth')
 const { sendOTP, sendWelcome } = require('../utils/sms')
+const { sendOTPEmail } = require('../utils/email')
 const notif = require('../utils/notifications')
 
 const router = express.Router()
@@ -79,13 +80,13 @@ router.post(
       user.otpAttempts = 0
       await user.save()
 
-      // Send OTP via SMS (phone) or log (email — wire up Nodemailer/SendGrid later)
+      // Send OTP through the selected channel.
       if (phone) {
         const sent = await sendOTP(phone, otp)
         if (!sent.success) return res.status(503).json({ success: false, message: 'Unable to send the verification code. Please try again later.' })
       } else {
-        // TODO: send email OTP via Nodemailer/SendGrid
-        console.log(`📧 [EMAIL OTP] To: ${email} — Code: ${otp}`)
+        const sent = await sendOTPEmail(email, otp)
+        if (!sent.success) return res.status(503).json({ success: false, message: 'Unable to send the email verification code. Please try again later.' })
       }
 
       res.json({

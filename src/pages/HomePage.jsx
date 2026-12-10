@@ -11,7 +11,10 @@ import {
 import PageWrapper from '../components/ui/PageWrapper'
 import { fadeUp, staggerContainer, transition } from '../utils/animations'
 import './HomePage.css'
-const LogoScene = lazy(() => import('../components/branding/LogoScene'))
+// Start fetching the Three.js logo chunk as soon as the home page module loads.
+// The intro animation then becomes useful preload time instead of waiting on it.
+const logoSceneModule = import('../components/branding/LogoScene')
+const LogoScene = lazy(() => logoSceneModule)
 
 
 /* ─────────────────────────────────────────
@@ -57,41 +60,19 @@ const heroSlides = [
 ]
 
 function DeferredLogo({ className = '', scale, environment = true, intro = false }) {
-  const [enabled, setEnabled] = useState(false)
   const [ready, setReady] = useState(false)
-
-  useEffect(() => {
-    const start = () => setEnabled(true)
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      start()
-      return undefined
-    }
-    if ('requestIdleCallback' in window) {
-      const idleId = window.requestIdleCallback(start, { timeout: 700 })
-      return () => window.cancelIdleCallback(idleId)
-    }
-    const timer = window.setTimeout(start, 120)
-    return () => window.clearTimeout(timer)
-  }, [])
 
   return (
     <div className={`logo-visual ${intro ? 'logo-visual--intro' : ''} ${className}`} aria-hidden="true">
-      <img
-        className={`logo-poster ${ready ? 'logo-poster--hidden' : ''}`}
-        src="/logo-white.png"
-        alt=""
-      />
-      {enabled && (
-        <div className={`logo-scene ${ready ? 'logo-scene--ready' : ''}`}>
-          <Suspense fallback={null}>
-            <LogoScene
-              scale={scale}
-              environment={environment}
-              onReady={() => setReady(true)}
-            />
-          </Suspense>
-        </div>
-      )}
+      <div className={`logo-scene ${ready ? 'logo-scene--ready' : ''}`}>
+        <Suspense fallback={null}>
+          <LogoScene
+            scale={scale}
+            environment={environment}
+            onReady={() => setReady(true)}
+          />
+        </Suspense>
+      </div>
     </div>
   )
 }

@@ -13,6 +13,8 @@ const links = [
   { label: 'Contact',          path: '/contact' },
 ]
 
+const healthHomeUrl = `${(import.meta.env.VITE_HEALTH_INSURANCE_URL || 'https://payg-health.vercel.app').replace(/\/$/, '')}/`
+
 export default function Navbar() {
   const [openPath, setOpenPath] = useState(null)
   const [scrolled, setScrolled] = useState(false)
@@ -80,7 +82,7 @@ export default function Navbar() {
         <div className="navbar__actions">
           <button
             className="btn btn-outline btn-sm"
-            onClick={() => navigate('/choose-insurance')}
+            onClick={() => window.location.assign(healthHomeUrl)}
           >
             Login
           </button>
@@ -142,7 +144,7 @@ export default function Navbar() {
                 <button
                   className="btn btn-outline"
                   style={{ width: '100%' }}
-                  onClick={() => navigate('/choose-insurance')}
+                  onClick={() => window.location.assign(healthHomeUrl)}
                 >
                   Login
                 </button>

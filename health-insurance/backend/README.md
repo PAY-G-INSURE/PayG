@@ -32,6 +32,8 @@ The initial setup creates an empty database. To carry forward existing MongoDB d
 | `ADMIN_PASSWORD_HASH` | bcrypt hash of the admin password; never store the raw password |
 | `FRONTEND_URL` | Exact allowed frontend origin; comma-separate approved origins |
 | `PAYSTACK_SECRET_KEY` | Server-side Paystack secret used for transaction verification/webhooks |
+| `RESEND_API_KEY` | Server-only Resend API key used for email OTP delivery |
+| `RESEND_FROM_EMAIL` | Verified sender address used for email OTP messages |
 | `AT_API_KEY`, `AT_USERNAME` | Africa's Talking API credentials for SMS and any enabled services |
 | `AT_SENDER_ID` | Approved SMS sender ID |
 

@@ -28,10 +28,7 @@
 
 .logo-visual { position: relative; width: 100%; height: 100%; }
 .logo-visual--intro { position: absolute; inset: 0; }
-.logo-poster,
 .logo-scene { position: absolute; inset: 0; width: 100%; height: 100%; }
-.logo-poster { object-fit: contain; padding: 10%; filter: grayscale(1) brightness(1.55) contrast(.8) drop-shadow(0 1.5rem 2rem rgba(0,0,0,.22)); opacity: 1; transition: opacity .35s ease; }
-.logo-poster--hidden { opacity: 0; }
 .logo-scene { opacity: 0; transition: opacity .45s ease; }
 .logo-scene--ready { opacity: 1; }
 .logo-scene canvas { width: 100% !important; height: 100% !important; display: block; }
@@ -594,8 +591,6 @@
 @media (max-width: 768px) {
   .logo-intro__mark { width: min(68vw, 300px); height: min(42vh, 320px); }
   .logo-intro__caption { font-size: .68rem; text-align: center; padding-inline: 1rem; }
-  .hero__canvas-wrap .logo-scene { display: none; }
-  .hero__canvas-wrap .logo-poster { padding: 18%; }
 
   .story-section, .story-section__grid { min-height: auto; }
   .story-section__grid { display: flex; flex-direction: column; align-items: stretch; gap: 2rem; padding-top: 6rem; padding-bottom: 6rem; }

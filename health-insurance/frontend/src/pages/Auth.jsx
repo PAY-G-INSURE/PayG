@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext.jsx'
 import { api } from '../utils/api.js'
@@ -56,8 +56,8 @@ const css = `
   .auth-tab.active { background: ${T.s1}; color: ${T.ink}; box-shadow: 0 1px 6px rgba(0,0,0,0.4); }
   .auth-tab.inactive { background: transparent; color: ${T.muted}; }
   .teal-btn {
-    width: 100%; background: var(--t6);
-    color: #0A1F12; font-weight: 800; font-size: 15px; font-family: inherit;
+    width: 100%; background: ${T.t6};
+    color: #FFFFFF; font-weight: 800; font-size: 15px; font-family: inherit;
     border: none; border-radius: 14px; height: 52px; cursor: pointer;
     display: flex; align-items: center; justify-content: center; gap: 8px;
     transition: opacity 0.18s, transform 0.1s;
@@ -65,6 +65,8 @@ const css = `
   .teal-btn:hover { opacity: 0.92; }
   .teal-btn:active { transform: scale(0.98); }
   .teal-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+  .teal-btn:focus-visible, .auth-tab:focus-visible, .auth-input:focus-visible, .auth-otp:focus-visible { outline: 3px solid rgba(117,204,134,.38); outline-offset: 2px; }
+  .auth-link-button:hover { color: ${T.t4} !important; }
   .label {
     display: block; font-size: 10px; font-weight: 700; letter-spacing: 1.2px;
     text-transform: uppercase; color: ${T.muted}; margin-bottom: 7px;
@@ -85,6 +87,11 @@ export default function Auth() {
   const navigate = useNavigate()
   const { login } = useApp()
 
+  useEffect(() => {
+    document.title = 'Sign in | PAYG Health'
+    return () => clearInterval(timerRef.current)
+  }, [])
+
   const validate = () => {
     if (mode === 'phone') {
       if (!/^0[789]\d{9}$/.test(value.replace(/\s/g, '')))
@@ -98,6 +105,7 @@ export default function Auth() {
   }
 
   const startCountdown = () => {
+    clearInterval(timerRef.current)
     setResendTimer(60)
     timerRef.current = setInterval(() => {
       setResendTimer(t => {
@@ -132,6 +140,15 @@ export default function Auth() {
     const n = [...otp]; n[i] = val; setOtp(n)
     if (val && i < 3) refs[i + 1].current?.focus()
   }
+  const handleOtpPaste = (e) => {
+    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 4)
+    if (!pasted) return
+    e.preventDefault()
+    const next = ['', '', '', '']
+    pasted.split('').forEach((digit, index) => { next[index] = digit })
+    setOtp(next)
+    refs[Math.min(pasted.length, 4) - 1]?.current?.focus()
+  }
   const handleOtpKey = (i, e) => {
     if (e.key === 'Backspace' && !otp[i] && i > 0) refs[i - 1].current?.focus()
   }
@@ -152,7 +169,8 @@ export default function Auth() {
       if (data.token) localStorage.setItem('payg_token', data.token)
       login({ id: data.user.id, phone: data.user.phone, email: data.user.email,
         firstName: data.user.firstName, lastName: data.user.lastName, isOnboarded: data.user.isOnboarded })
-      navigate(data.isNew ? '/onboarding' : '/dashboard')    } catch (e) {
+      navigate(data.isNew ? '/onboarding' : '/dashboard')
+    } catch (e) {
       setError(e.message || 'Verification failed. Try again.')
     } finally { setLoading(false) }
   }
@@ -210,11 +228,10 @@ export default function Auth() {
               display: 'flex', background: T.s2, border: `1px solid ${T.border}`,
               borderRadius: 13, padding: 4, marginBottom: 24,
             }}>
-              {[['phone', 'smartphone', 'Phone'], ['email', 'mail', 'Email unavailable']].map(([m, ic, lb]) => (
+              {[['phone', 'smartphone', 'Phone'], ['email', 'mail', 'Email']].map(([m, ic, lb]) => (
                 <button key={m}
-                  disabled={m === 'email'}
                   onClick={() => { setMode(m); setValue(''); setError('') }}
-                  className={`auth-tab ${mode === m ? 'active' : 'inactive'} ${m === 'email' ? 'opacity-50 cursor-not-allowed' : ''}`}>
+                  className={`auth-tab ${mode === m ? 'active' : 'inactive'}`}>
                   <span className="icon-o" style={{ fontSize: 16 }}>{ic}</span> {lb}
                 </button>
               ))}
@@ -237,6 +254,8 @@ export default function Auth() {
                   onChange={e => { setValue(e.target.value.replace(/\D/g, '')); setError('') }}
                   onKeyDown={e => e.key === 'Enter' && handleSend()}
                   placeholder="08012345678" maxLength={11} autoFocus
+                  aria-label="Nigerian phone number"
+                  aria-invalid={Boolean(error)}
                   className="auth-input" style={{ flex: 1 }}
                 />
               </div>
@@ -246,18 +265,20 @@ export default function Auth() {
                 onChange={e => { setValue(e.target.value); setError('') }}
                 onKeyDown={e => e.key === 'Enter' && handleSend()}
                 placeholder="you@example.com" autoFocus
+                aria-label="Email address"
+                aria-invalid={Boolean(error)}
                 className="auth-input" style={{ marginBottom: 4 }}
               />
             )}
 
             {error && (
-              <p style={{ color: '#F87171', fontSize: 12, marginTop: 6, marginBottom: 4,
+              <p role="alert" style={{ color: '#F87171', fontSize: 12, marginTop: 6, marginBottom: 4,
                 display: 'flex', alignItems: 'center', gap: 4 }}>
                 <span className="icon-o" style={{ fontSize: 14 }}>error</span>{error}
               </p>
             )}
 
-            <button onClick={handleSend} disabled={loading} className="teal-btn" style={{ marginTop: 20 }}>
+            <button type="button" onClick={handleSend} disabled={loading} className="teal-btn" style={{ marginTop: 20 }}>
               {loading
                 ? <><span className="auth-spin" style={{ width: 18, height: 18, border: '2px solid rgba(0,0,0,0.2)', borderTopColor: '#0A1F12', borderRadius: '50%' }} />Sending code…</>
                 : <><span className="icon-o" style={{ fontSize: 18 }}>send</span>Send Verification Code</>}
@@ -319,14 +340,16 @@ export default function Auth() {
                   key={i} ref={refs[i]} type="text" inputMode="numeric"
                   maxLength={1} value={d}
                   onChange={e => handleOtpChange(i, e.target.value)}
+                  onPaste={i === 0 ? handleOtpPaste : undefined}
                   onKeyDown={e => handleOtpKey(i, e)}
+                  aria-label={`Verification digit ${i + 1}`}
                   className={`auth-otp${d ? ' filled' : ''}`}
                 />
               ))}
             </div>
 
             {error && (
-              <p style={{ color: '#F87171', fontSize: 12, marginTop: 4, marginBottom: 6,
+              <p role="alert" style={{ color: '#F87171', fontSize: 12, marginTop: 4, marginBottom: 6,
                 display: 'flex', alignItems: 'center', gap: 4 }}>
                 <span className="icon-o" style={{ fontSize: 14 }}>error</span>{error}
               </p>
@@ -339,7 +362,7 @@ export default function Auth() {
                   Resend in <span style={{ fontWeight: 700, color: T.ink }}>{resendTimer}s</span>
                 </p>
               ) : (
-                <button onClick={handleResend} style={{
+                <button type="button" onClick={handleResend} className="auth-link-button" style={{
                   fontSize: 12, fontWeight: 700, color: '#9DBB75',
                   background: 'none', border: 'none', cursor: 'pointer',
                 }}>
@@ -348,13 +371,13 @@ export default function Auth() {
               )}
             </div>
 
-            <button onClick={handleVerify} disabled={loading || otp.join('').length < 4} className="teal-btn" style={{ marginBottom: 12 }}>
+            <button type="button" onClick={handleVerify} disabled={loading || otp.join('').length < 4} className="teal-btn" style={{ marginBottom: 12 }}>
               {loading
                 ? <><span className="auth-spin" style={{ width: 18, height: 18, border: '2px solid rgba(0,0,0,0.2)', borderTopColor: '#0A1F12', borderRadius: '50%' }} />Verifying…</>
                 : <><span className="icon-o">verified</span>Verify & Continue</>}
             </button>
 
-            <button
+            <button type="button"
               onClick={() => { setStep('input'); setOtp(['', '', '', '']); setDevCode(null); setError(''); clearInterval(timerRef.current) }}
               style={{ width: '100%', background: 'none', border: 'none', cursor: 'pointer',
                 color: T.muted, fontSize: 14, padding: '10px 0' }}>

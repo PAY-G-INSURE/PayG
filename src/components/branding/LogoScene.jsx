@@ -30,6 +30,10 @@ function getLogoGeometry() {
   return geometryPromise
 }
 
+// Warm the SVG request as soon as this lazily loaded module is evaluated.
+// The intro animation can now overlap the network and geometry work.
+void getLogoGeometry().catch(() => {})
+
 function AnimatedLogo({ scale, onReady }) {
   const groupRef = useRef()
   const [geometry, setGeometry] = useState(null)
