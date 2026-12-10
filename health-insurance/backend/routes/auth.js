@@ -49,8 +49,6 @@ router.post(
     if (!phone && !email) {
       return res.status(400).json({ success: false, message: 'Phone number or email is required' })
     }
-    if (email) return res.status(501).json({ success: false, message: 'Email verification is not available. Sign in with your phone number.' })
-
     try {
       // Find or create user
       const query = phone ? { phone } : { email }
