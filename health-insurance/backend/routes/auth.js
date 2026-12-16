@@ -22,8 +22,15 @@ const otpLimiter = rateLimit({
 
 // ─── Helper: generate 4-digit OTP ────────────────────────────────────────────
 const generateOTP = () => String(crypto.randomInt(1000, 10000))
-const hashOTP = (contact, otp) => crypto.createHmac('sha256', process.env.JWT_SECRET)
-  .update(`${contact}:${otp}`).digest('hex')
+const hashOTP = (contact, otp) => {
+  if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+    const error = new Error('JWT_SECRET is not configured for OTP signing')
+    error.status = 503
+    throw error
+  }
+  return crypto.createHmac('sha256', process.env.JWT_SECRET)
+    .update(`${contact}:${otp}`).digest('hex')
+}
 
 // ─── POST /api/auth/send-otp ─────────────────────────────────────────────────
 router.post(
@@ -95,7 +102,13 @@ router.post(
       })
     } catch (err) {
       console.error('send-otp error:', err)
-      res.status(500).json({ success: false, message: 'Failed to send verification code' })
+      const serviceFailure = err?.status === 503 || /not configured|Supabase|JWT_SECRET|Resend/i.test(err?.message || '')
+      res.status(serviceFailure ? 503 : 500).json({
+        success: false,
+        message: serviceFailure
+          ? 'Authentication service is not configured. Please contact support.'
+          : 'Failed to send verification code',
+      })
     }
   }
 )
