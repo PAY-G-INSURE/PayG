@@ -78,7 +78,9 @@ router.post(
 
       // Generate OTP
       const otp = generateOTP()
-      const expiresAt = new Date(Date.now() + (parseInt(process.env.OTP_EXPIRES_MINUTES) || 10) * 60 * 1000)
+      const configuredMinutes = Number.parseFloat(process.env.OTP_EXPIRES_MINUTES)
+      const expiresInMinutes = Number.isFinite(configuredMinutes) && configuredMinutes > 0 ? configuredMinutes : 10
+      const expiresAt = new Date(Date.now() + expiresInMinutes * 60 * 1000)
 
       user.otp = hashOTP(phone || email, otp)
       user.otpExpiresAt = expiresAt
@@ -97,6 +99,7 @@ router.post(
       res.json({
         success: true,
         message: `Verification code sent to ${phone || email}`,
+        expiresAt: expiresAt.toISOString(),
         // Only return OTP in development for easy testing
         ...(process.env.NODE_ENV === 'development' && { devOtp: otp }),
       })
@@ -140,7 +143,8 @@ router.post(
       }
 
       // Check expiry
-      if (!user.otpExpiresAt || user.otpExpiresAt < new Date()) {
+      const expiryMs = user.otpExpiresAt ? new Date(user.otpExpiresAt).getTime() : NaN
+      if (!Number.isFinite(expiryMs) || expiryMs <= Date.now()) {
         return res.status(400).json({ success: false, message: 'Verification code has expired. Request a new one.' })
       }
 

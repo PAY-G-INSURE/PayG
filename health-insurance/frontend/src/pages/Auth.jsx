@@ -89,15 +89,38 @@ export default function Auth() {
   const [loading, setLoading] = useState(false)
   const [error, setError]     = useState('')
   const [resendTimer, setResendTimer] = useState(0)
+  const [otpExpiresAt, setOtpExpiresAt] = useState(null)
+  const [otpSecondsLeft, setOtpSecondsLeft] = useState(0)
   const refs = [useRef(), useRef(), useRef(), useRef()]
   const timerRef = useRef(null)
+  const expiryTimerRef = useRef(null)
   const navigate = useNavigate()
   const { login } = useApp()
 
   useEffect(() => {
     document.title = 'Sign in | PAYG Health'
-    return () => clearInterval(timerRef.current)
+    return () => {
+      clearInterval(timerRef.current)
+      clearInterval(expiryTimerRef.current)
+    }
   }, [])
+
+  useEffect(() => {
+    clearInterval(expiryTimerRef.current)
+    if (step !== 'otp' || !otpExpiresAt) return undefined
+    const tick = () => {
+      const seconds = Math.max(0, Math.ceil((otpExpiresAt - Date.now()) / 1000))
+      setOtpSecondsLeft(seconds)
+      if (seconds === 0) {
+        clearInterval(expiryTimerRef.current)
+        setOtp(['', '', '', ''])
+        setError('Your code expired. Request a new one below.')
+      }
+    }
+    tick()
+    expiryTimerRef.current = setInterval(tick, 1000)
+    return () => clearInterval(expiryTimerRef.current)
+  }, [step, otpExpiresAt])
 
   const validate = () => {
     if (mode === 'phone') {
@@ -130,6 +153,9 @@ export default function Auth() {
       const contact = mode === 'phone' ? { phone: value } : { email: value }
       const data = await api.auth.sendOtp(contact)
       setDevCode(data.devOtp || null)
+      const expiresAt = data.expiresAt ? new Date(data.expiresAt).getTime() : Date.now() + 10 * 60 * 1000
+      setOtpExpiresAt(expiresAt)
+      setOtpSecondsLeft(Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000)))
       setStep('otp'); startCountdown()
     } catch (e) {
       setError(e.message || 'Could not send code. Check your connection.')
@@ -138,7 +164,7 @@ export default function Auth() {
 
   const handleResend = async () => {
     if (resendTimer > 0) return
-    setOtp(['', '', '', '']); setDevCode(null); setError('')
+    setOtp(['', '', '', '']); setDevCode(null); setError(''); setOtpExpiresAt(null); setOtpSecondsLeft(0)
     await handleSend()
   }
 
@@ -182,6 +208,8 @@ export default function Auth() {
       if (/expired/i.test(message)) {
         setOtp(['', '', '', ''])
         setResendTimer(0)
+        setOtpExpiresAt(null)
+        setOtpSecondsLeft(0)
         setError('Your code expired. Request a new one below.')
         window.setTimeout(() => refs[0].current?.focus(), 0)
       } else {
@@ -324,6 +352,12 @@ export default function Auth() {
               <span style={{ fontWeight: 700, color: T.ink }}>{value}</span>
             </p>
             <p className="auth-code-help">Enter the four digits in order. We’ll move to the next box automatically.</p>
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 18 }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 10px', borderRadius: 999, background: otpSecondsLeft > 0 ? 'rgba(101,195,122,.09)' : 'rgba(248,113,113,.1)', color: otpSecondsLeft > 0 ? T.t4 : '#F87171', fontSize: 11, fontWeight: 800 }}>
+                <span className="icon-o" style={{ fontSize: 14 }}>schedule</span>
+                {otpSecondsLeft > 0 ? `Code expires in ${Math.floor(otpSecondsLeft / 60)}:${String(otpSecondsLeft % 60).padStart(2, '0')}` : 'Code expired · resend now'}
+              </span>
+            </div>
 
             {/* Dev banner */}
             {devCode && (
@@ -395,7 +429,7 @@ export default function Auth() {
             </button>
 
             <button type="button"
-              onClick={() => { setStep('input'); setOtp(['', '', '', '']); setDevCode(null); setError(''); clearInterval(timerRef.current) }}
+              onClick={() => { setStep('input'); setOtp(['', '', '', '']); setDevCode(null); setError(''); setOtpExpiresAt(null); setOtpSecondsLeft(0); clearInterval(timerRef.current) }}
               style={{ width: '100%', background: 'none', border: 'none', cursor: 'pointer',
                 color: T.muted, fontSize: 14, padding: '10px 0' }}>
               ← Change {mode === 'phone' ? 'phone number' : 'email'}
