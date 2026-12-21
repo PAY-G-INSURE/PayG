@@ -60,7 +60,7 @@
   pointer-events: none;
 }
 
-.hero__blobs { display: none; }
+.hero__blobs { display: block; position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 
 .hero__blob {
   position: absolute;
@@ -108,6 +108,13 @@
   display: flex;
   flex-direction: column;
   gap: 0;
+  padding: clamp(1.5rem, 3vw, 2.75rem);
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 2rem;
+  background: linear-gradient(135deg, rgba(255,255,255,.11), rgba(255,255,255,.035));
+  box-shadow: 0 1.5rem 4rem rgba(4,35,20,.18), inset 0 1px 0 rgba(255,255,255,.12);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
 }
 
 .hero__eyebrow {
@@ -189,6 +196,11 @@
   z-index: 1;
   isolation: isolate;
   cursor: grab;
+  border: 1px solid rgba(255,255,255,.16);
+  background: linear-gradient(145deg, rgba(255,255,255,.1), rgba(255,255,255,.025));
+  box-shadow: 0 1.5rem 4rem rgba(4,35,20,.2), inset 0 1px 0 rgba(255,255,255,.12);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 .hero__canvas-wrap:active { cursor: grabbing; }
@@ -232,10 +244,12 @@
 
 /* ── Stats bar ── */
 .stats-bar {
-  background: var(--surface);
+  background: rgba(255,255,255,.72);
   border-bottom: 1px solid var(--border);
   padding: 2.75rem 0;
   box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 .stats-bar__inner {
@@ -330,14 +344,16 @@
 }
 
 .problem-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: rgba(255,255,255,.66);
+  border: 1px solid rgba(196,212,192,.82);
   border-radius: var(--radius-xl);
   padding: 2.25rem;
   position: relative;
   overflow: hidden;
   transition: box-shadow .3s ease, transform .3s ease;
   cursor: default;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 .problem-card::after {
@@ -396,14 +412,16 @@
 }
 
 .solution-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: rgba(255,255,255,.62);
+  border: 1px solid rgba(196,212,192,.82);
   border-radius: var(--radius-xl);
   padding: 2.25rem;
   position: relative;
   overflow: hidden;
   transition: box-shadow .3s ease, transform .3s ease;
   cursor: default;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 .solution-card::after {
@@ -517,7 +535,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: none;
+  background: radial-gradient(circle at 18% 20%, rgba(101,195,122,.18), transparent 32%), radial-gradient(circle at 84% 80%, rgba(132,168,74,.16), transparent 28%);
   pointer-events: none;
 }
 

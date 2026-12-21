@@ -26,6 +26,8 @@ const css = `
   .auth-card .auth-tab:hover:not(:disabled) { color: ${T.t4}; }
   .auth-card .auth-input:hover, .auth-card .auth-otp:hover { border-color: rgba(101,195,122,.65); }
   .auth-card .teal-btn { box-shadow: 0 12px 26px rgba(39,131,61,.28); }
+  .auth-card .teal-btn:not(:disabled) { box-shadow: 0 0 0 1px rgba(166,237,170,.18), 0 14px 32px rgba(39,131,61,.32), 0 0 28px rgba(101,195,122,.12); }
+  .auth-card .teal-btn:not(:disabled):hover { box-shadow: 0 0 0 1px rgba(166,237,170,.3), 0 16px 36px rgba(39,131,61,.42), 0 0 36px rgba(101,195,122,.2); }
   @media (max-width: 560px) { .auth-card { min-height: 100vh; margin: 0; border-radius: 0; border-left: 0; border-right: 0; padding-top: 24px; } .auth-glass-orb--one { left: -150px; } .auth-glass-orb--two { right: -180px; } }
   @media (prefers-reduced-motion: reduce) { .auth-card, .auth-input, .auth-otp, .teal-btn { transition: none !important; } }
   @keyframes spin { to { transform: rotate(360deg); } }
@@ -41,15 +43,19 @@ const css = `
   .auth-input::placeholder { color: ${T.muted}; }
   .auth-input-filled { border-color: ${T.t4}; background: rgba(101,195,122,0.06); color: ${T.t4}; }
   .auth-otp {
-    flex: 1; aspect-ratio: 1; text-align: center;
+    width: 58px; max-width: 58px; height: 58px; flex: 0 1 58px; text-align: center;
     background: ${T.s2}; border: 1.5px solid ${T.border};
-    border-radius: 14px; font-size: 26px; font-weight: 900;
+    border-radius: 16px; font-size: 24px; font-weight: 900;
     color: ${T.ink}; font-family: inherit;
-    transition: border-color 0.18s, background 0.18s;
+    transition: border-color 0.18s, background 0.18s, box-shadow 0.18s, transform 0.18s;
     outline: none;
   }
-  .auth-otp:focus { border-color: ${T.t4}; }
-  .auth-otp.filled { border-color: ${T.t4}; background: rgba(101,195,122,0.08); color: ${T.t4}; }
+  .auth-otp:focus { border-color: ${T.t4}; box-shadow: 0 0 0 4px rgba(101,195,122,.12); transform: translateY(-2px); }
+  .auth-otp.filled { border-color: ${T.t4}; background: rgba(101,195,122,0.08); color: ${T.t4}; box-shadow: 0 8px 18px rgba(39,131,61,.16); }
+  .auth-otp-row { display: flex; justify-content: center; gap: 12px; margin-bottom: 8px; }
+  .auth-step-kicker { display: inline-flex; align-items: center; gap: 7px; color: ${T.t4}; font-size: 11px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; margin-bottom: 14px; }
+  .auth-step-kicker::before { content: ''; width: 24px; height: 3px; border-radius: 99px; background: ${T.t4}; box-shadow: 0 0 12px rgba(101,195,122,.5); }
+  .auth-code-help { margin: 0 auto 18px; max-width: 300px; text-align: center; color: ${T.muted}; font-size: 12px; line-height: 1.55; }
   .auth-tab { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;
     padding: 10px; border-radius: 10px; border: none; cursor: pointer;
     font-family: inherit; font-size: 13px; font-weight: 700; transition: all 0.18s; }
@@ -71,6 +77,7 @@ const css = `
     display: block; font-size: 10px; font-weight: 700; letter-spacing: 1.2px;
     text-transform: uppercase; color: ${T.muted}; margin-bottom: 7px;
   }
+  @media (max-width: 420px) { .auth-otp { width: 52px; max-width: 52px; height: 52px; flex-basis: 52px; } .auth-otp-row { gap: 9px; } }
 `
 
 export default function Auth() {
@@ -300,6 +307,7 @@ export default function Auth() {
         {/* ── STEP 2: OTP ─────────────────────────────────────────────────── */}
         {step === 'otp' && (
           <div style={{ flex: 1 }}>
+            <p className="auth-step-kicker">Step 2 of 2 · Verify account</p>
             <h1 style={{ fontWeight: 900, fontSize: 30, marginBottom: 6, letterSpacing: -0.8 }}>
               {mode === 'phone' ? 'Check your SMS 📱' : 'Check your inbox 📧'}
             </h1>
@@ -307,6 +315,7 @@ export default function Auth() {
               We sent a 4-digit code to{' '}
               <span style={{ fontWeight: 700, color: T.ink }}>{value}</span>
             </p>
+            <p className="auth-code-help">Enter the four digits in order. We’ll move to the next box automatically.</p>
 
             {/* Dev banner */}
             {devCode && (
@@ -334,7 +343,7 @@ export default function Auth() {
 
             <label className="label" style={{ marginBottom: 12 }}>Verification Code</label>
 
-            <div style={{ display: 'flex', gap: 12, marginBottom: 8 }}>
+            <div className="auth-otp-row">
               {otp.map((d, i) => (
                 <input
                   key={i} ref={refs[i]} type="text" inputMode="numeric"

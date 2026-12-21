@@ -37,6 +37,12 @@ const css = `
   }
   .teal-btn:hover { opacity: 0.9; }
   .teal-btn:active { transform: scale(0.98); }
+  .ob-cta { box-shadow: 0 0 0 1px rgba(166,237,170,.16), 0 12px 28px rgba(39,131,61,.32), 0 0 24px rgba(101,195,122,.12); animation: ob-cta-pulse 2.8s ease-in-out infinite; }
+  .ob-cta:hover { box-shadow: 0 0 0 1px rgba(166,237,170,.3), 0 16px 34px rgba(39,131,61,.42), 0 0 34px rgba(101,195,122,.2); }
+  .ob-next-hint { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 340px; margin: 0 auto 14px; padding: 10px 12px; border: 1px solid rgba(101,195,122,.22); border-radius: 14px; background: rgba(101,195,122,.07); color: ${T.t4}; text-align: left; }
+  .ob-next-hint strong { display: block; color: ${T.ink}; font-size: 12px; margin-top: 2px; }
+  .ob-next-hint .icon-o { font-size: 18px; }
+  @keyframes ob-cta-pulse { 0%, 100% { box-shadow: 0 0 0 1px rgba(166,237,170,.16), 0 12px 28px rgba(39,131,61,.32), 0 0 24px rgba(101,195,122,.12); } 50% { box-shadow: 0 0 0 1px rgba(166,237,170,.28), 0 14px 32px rgba(39,131,61,.38), 0 0 34px rgba(101,195,122,.22); } }
   .back-btn {
     width: 100%; background: none; border: none; cursor: pointer;
     color: ${T.muted}; font-family: inherit; font-size: 14px;
@@ -55,6 +61,7 @@ const css = `
     text-transform: uppercase; color: ${T.muted}; margin-bottom: 7px;
   }
   .err-msg { color: ${T.red}; font-size: 11px; margin-top: 4px; }
+  @media (prefers-reduced-motion: reduce) { .ob-cta { animation: none; } }
 `
 
 const STEPS = ['welcome', 'personal', 'kin', 'plan', 'done']
@@ -121,6 +128,7 @@ export default function Onboarding() {
   ]
 
   const progress = (step / (STEPS.length - 1)) * 100
+  const nextStepLabel = step === 0 ? 'Personal details' : step === 1 ? 'Next of kin' : step === 2 ? 'Choose your plan' : step === 3 ? 'Finish setup' : null
 
   return (
     <div style={{ minHeight: '100vh', background: T.s0, color: T.ink, display: 'flex' }}>
@@ -362,12 +370,19 @@ export default function Onboarding() {
           )}
 
           {/* CTA */}
-          <button onClick={next} className="teal-btn">
+          {nextStepLabel && (
+            <div className="ob-next-hint" aria-live="polite">
+              <span className="icon-o">arrow_forward</span>
+              <span><span style={{ fontSize: 10, fontWeight: 800, letterSpacing: 1, textTransform: 'uppercase' }}>Next up</span><strong>{nextStepLabel}</strong></span>
+            </div>
+          )}
+
+          <button onClick={next} className="teal-btn ob-cta">
             {step === STEPS.length - 1
               ? <><span className="icon-o">rocket_launch</span>Go to Dashboard</>
               : step === 0
-              ? <><span className="icon-o">arrow_forward</span>Get Started</>
-              : <><span className="icon-o">arrow_forward</span>Continue</>}
+              ? <><span className="icon-o">arrow_forward</span>Start with personal details</>
+              : <><span className="icon-o">arrow_forward</span>Continue to {nextStepLabel}</>}
           </button>
 
           {step > 0 && step < STEPS.length - 1 && (
