@@ -1,4 +1,14 @@
-const BASE = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
+const configuredBase = import.meta.env.VITE_API_BASE_URL?.trim()
+const isStandaloneHealthHost = typeof window !== 'undefined'
+  && window.location.hostname === 'payg-health.vercel.app'
+
+// The standalone health project and the consolidated PAYG project have
+// different origins. Keep the API target explicit for the standalone host,
+// while preserving same-origin routing for local development and the
+// consolidated /health-insurance deployment.
+const BASE = (configuredBase || (isStandaloneHealthHost
+  ? 'https://payg-brown.vercel.app/api'
+  : '/api')).replace(/\/$/, '')
 
 async function request(method, path, body, token = localStorage.getItem('payg_token')) {
   const response = await fetch(`${BASE}${path}`, {
