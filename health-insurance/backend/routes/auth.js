@@ -143,6 +143,10 @@ router.post(
         return res.status(429).json({ success: false, message: 'Too many incorrect codes. Request a new verification code.' })
       }
 
+      // Validate the signing configuration before mutating the attempt counter.
+      // A deployment problem must not consume a user's OTP attempts.
+      const submittedHash = hashOTP(phone || email, otp)
+
       // Increment attempt counter
       user.otpAttempts = (user.otpAttempts || 0) + 1
       await user.save()
@@ -153,7 +157,6 @@ router.post(
       }
 
       // Check OTP
-      const submittedHash = hashOTP(phone || email, otp)
       const storedHash = String(user.otp || '')
       const validOTP = /^[a-f0-9]{64}$/i.test(storedHash) &&
         crypto.timingSafeEqual(Buffer.from(storedHash, 'hex'), Buffer.from(submittedHash, 'hex'))
@@ -202,7 +205,13 @@ router.post(
       })
     } catch (err) {
       console.error('verify-otp error:', err)
-      res.status(500).json({ success: false, message: 'Verification failed' })
+      const serviceFailure = err?.status === 503 || /not configured|Supabase|JWT_SECRET|Resend/i.test(err?.message || '')
+      res.status(serviceFailure ? 503 : 500).json({
+        success: false,
+        message: serviceFailure
+          ? 'Authentication service is not configured. Please contact support.'
+          : 'Verification failed',
+      })
     }
   }
 )

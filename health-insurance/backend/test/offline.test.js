@@ -54,3 +54,48 @@ test('health failure hides provider details and private routes reject anonymous 
     await new Promise(resolve => server.close(resolve))
   }
 })
+
+test('OTP configuration failures return 503 without consuming attempts', async () => {
+  process.env.NODE_ENV = 'test'
+  const originalSecret = process.env.JWT_SECRET
+  const User = require('../models/User')
+  const originalFindOne = User.findOne
+  let saved = false
+  const user = {
+    otp: null,
+    otpExpiresAt: new Date(Date.now() + 10 * 60 * 1000),
+    otpAttempts: 0,
+    save: async () => { saved = true },
+  }
+  User.findOne = async () => user
+  process.env.JWT_SECRET = 'too-short'
+  const app = require('../server')
+  const server = app.listen(0, '127.0.0.1')
+  await new Promise(resolve => server.once('listening', resolve))
+  const base = `http://127.0.0.1:${server.address().port}`
+
+  try {
+    const send = await fetch(`${base}/api/auth/send-otp`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone: '08012345678' }),
+    })
+    assert.equal(send.status, 503)
+    assert.match((await send.json()).message, /not configured/i)
+    assert.equal(saved, false)
+
+    const verify = await fetch(`${base}/api/auth/verify-otp`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone: '08012345678', otp: '1234' }),
+    })
+    assert.equal(verify.status, 503)
+    assert.match((await verify.json()).message, /not configured/i)
+    assert.equal(user.otpAttempts, 0)
+    assert.equal(saved, false)
+  } finally {
+    server.closeAllConnections()
+    await new Promise(resolve => server.close(resolve))
+    User.findOne = originalFindOne
+    if (originalSecret === undefined) delete process.env.JWT_SECRET
+    else process.env.JWT_SECRET = originalSecret
+  }
+})
