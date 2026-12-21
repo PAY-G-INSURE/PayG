@@ -178,7 +178,15 @@ export default function Auth() {
         firstName: data.user.firstName, lastName: data.user.lastName, isOnboarded: data.user.isOnboarded })
       navigate(data.isNew ? '/onboarding' : '/dashboard')
     } catch (e) {
-      setError(e.message || 'Verification failed. Try again.')
+      const message = e.message || 'Verification failed. Try again.'
+      if (/expired/i.test(message)) {
+        setOtp(['', '', '', ''])
+        setResendTimer(0)
+        setError('Your code expired. Request a new one below.')
+        window.setTimeout(() => refs[0].current?.focus(), 0)
+      } else {
+        setError(message)
+      }
     } finally { setLoading(false) }
   }
 

@@ -139,6 +139,11 @@ router.post(
         return res.status(404).json({ success: false, message: 'User not found' })
       }
 
+      // Check expiry
+      if (!user.otpExpiresAt || user.otpExpiresAt < new Date()) {
+        return res.status(400).json({ success: false, message: 'Verification code has expired. Request a new one.' })
+      }
+
       if (user.otpAttempts >= 3) {
         return res.status(429).json({ success: false, message: 'Too many incorrect codes. Request a new verification code.' })
       }
@@ -150,11 +155,6 @@ router.post(
       // Increment attempt counter
       user.otpAttempts = (user.otpAttempts || 0) + 1
       await user.save()
-
-      // Check expiry
-      if (!user.otpExpiresAt || user.otpExpiresAt < new Date()) {
-        return res.status(400).json({ success: false, message: 'Verification code has expired. Request a new one.' })
-      }
 
       // Check OTP
       const storedHash = String(user.otp || '')

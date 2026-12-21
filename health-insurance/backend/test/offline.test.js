@@ -99,3 +99,40 @@ test('OTP configuration failures return 503 without consuming attempts', async (
     else process.env.JWT_SECRET = originalSecret
   }
 })
+
+test('expired OTPs do not consume verification attempts', async () => {
+  process.env.NODE_ENV = 'test'
+  const originalSecret = process.env.JWT_SECRET
+  const User = require('../models/User')
+  const originalFindOne = User.findOne
+  let saved = false
+  const user = {
+    otp: 'not-used',
+    otpExpiresAt: new Date(Date.now() - 1000),
+    otpAttempts: 0,
+    save: async () => { saved = true },
+  }
+  User.findOne = async () => user
+  process.env.JWT_SECRET = 'a-valid-test-secret-that-is-at-least-32-chars'
+  const app = require('../server')
+  const server = app.listen(0, '127.0.0.1')
+  await new Promise(resolve => server.once('listening', resolve))
+  const base = `http://127.0.0.1:${server.address().port}`
+
+  try {
+    const response = await fetch(`${base}/api/auth/verify-otp`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone: '08012345678', otp: '1234' }),
+    })
+    assert.equal(response.status, 400)
+    assert.match((await response.json()).message, /expired/i)
+    assert.equal(user.otpAttempts, 0)
+    assert.equal(saved, false)
+  } finally {
+    server.closeAllConnections()
+    await new Promise(resolve => server.close(resolve))
+    User.findOne = originalFindOne
+    if (originalSecret === undefined) delete process.env.JWT_SECRET
+    else process.env.JWT_SECRET = originalSecret
+  }
+})
