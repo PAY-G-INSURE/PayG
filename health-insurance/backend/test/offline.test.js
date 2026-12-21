@@ -136,3 +136,61 @@ test('expired OTPs do not consume verification attempts', async () => {
     else process.env.JWT_SECRET = originalSecret
   }
 })
+
+test('freshly delivered OTP verifies before its server expiry deadline', async () => {
+  const originalNodeEnv = process.env.NODE_ENV
+  const originalSecret = process.env.JWT_SECRET
+  const originalMinutes = process.env.OTP_EXPIRES_MINUTES
+  const User = require('../models/User')
+  const Subscription = require('../models/Subscription')
+  const originalFindOne = User.findOne
+  const originalSubscriptionFindOne = Subscription.findOne
+  const user = {
+    _id: 'fresh-otp-user',
+    email: 'paygcontact1@gmail.com',
+    isOnboarded: true,
+    isActive: true,
+    otp: null,
+    otpExpiresAt: null,
+    otpAttempts: 0,
+    save: async () => user,
+  }
+  User.findOne = async () => user
+  Subscription.findOne = async () => ({ _id: 'existing-subscription' })
+  process.env.NODE_ENV = 'development'
+  process.env.JWT_SECRET = 'a-valid-test-secret-that-is-at-least-32-chars'
+  process.env.OTP_EXPIRES_MINUTES = '10'
+  const app = require('../server')
+  const server = app.listen(0, '127.0.0.1')
+  await new Promise(resolve => server.once('listening', resolve))
+  const base = `http://127.0.0.1:${server.address().port}`
+
+  try {
+    const send = await fetch(`${base}/api/auth/send-otp`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: user.email }),
+    })
+    assert.equal(send.status, 200)
+    const sent = await send.json()
+    assert.match(sent.devOtp, /^\d{4}$/)
+    assert.ok(new Date(sent.expiresAt).getTime() > Date.now())
+
+    const verify = await fetch(`${base}/api/auth/verify-otp`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: user.email, otp: sent.devOtp }),
+    })
+    assert.equal(verify.status, 200)
+    assert.equal((await verify.json()).success, true)
+  } finally {
+    server.closeAllConnections()
+    await new Promise(resolve => server.close(resolve))
+    User.findOne = originalFindOne
+    Subscription.findOne = originalSubscriptionFindOne
+    if (originalNodeEnv === undefined) delete process.env.NODE_ENV
+    else process.env.NODE_ENV = originalNodeEnv
+    if (originalSecret === undefined) delete process.env.JWT_SECRET
+    else process.env.JWT_SECRET = originalSecret
+    if (originalMinutes === undefined) delete process.env.OTP_EXPIRES_MINUTES
+    else process.env.OTP_EXPIRES_MINUTES = originalMinutes
+  }
+})
