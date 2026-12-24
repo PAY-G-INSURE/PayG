@@ -5,3 +5,4 @@ Disallow: /health/
 Disallow: /health-insurance/
 
 Sitemap: https://www.payginsure.com/sitemap.xml
+Sitemap: https://www.payginsure.com/sitemap-google.xml
