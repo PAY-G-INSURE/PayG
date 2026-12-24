@@ -1,0 +1,7 @@
+﻿User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /health/
+Disallow: /health-insurance/
+
+Sitemap: https://payginsure.com/sitemap.xml
