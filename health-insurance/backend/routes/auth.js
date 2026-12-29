@@ -7,7 +7,6 @@ const { body, validationResult } = require('express-validator')
 const User = require('../models/User')
 const Subscription = require('../models/Subscription')
 const { signToken, protect } = require('../middleware/auth')
-const { sendOTP, sendWelcome } = require('../utils/sms')
 const { sendOTPEmail } = require('../utils/email')
 const notif = require('../utils/notifications')
 
@@ -31,19 +30,26 @@ const hashOTP = (contact, otp) => {
   return crypto.createHmac('sha256', process.env.JWT_SECRET)
     .update(`${contact}:${otp}`).digest('hex')
 }
+const signOtpChallenge = (userId, contact, otpHash, expiresAt) => {
+  const payload = Buffer.from(JSON.stringify({ userId, contact, otpHash, expiresAt })).toString('base64url')
+  const signature = crypto.createHmac('sha256', process.env.JWT_SECRET).update(payload).digest('base64url')
+  return `${payload}.${signature}`
+}
+const readOtpChallenge = (token) => {
+  if (!token || typeof token !== 'string') return null
+  const [payload, signature] = token.split('.')
+  if (!payload || !signature) return null
+  const expected = crypto.createHmac('sha256', process.env.JWT_SECRET).update(payload).digest('base64url')
+  if (signature.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) return null
+  try { return JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) } catch { return null }
+}
 
 // ─── POST /api/auth/send-otp ─────────────────────────────────────────────────
 router.post(
   '/send-otp',
   otpLimiter,
   [
-    body('phone')
-      .optional()
-      .matches(/^(\+?234|0)[789]\d{9}$/)
-      .withMessage('Invalid Nigerian phone number'),
-    body('email')
-      .optional()
-      .isEmail()
+    body('email').isEmail()
       .withMessage('Invalid email address'),
   ],
   async (req, res) => {
@@ -52,16 +58,14 @@ router.post(
       return res.status(400).json({ success: false, errors: errors.array() })
     }
 
-    const { phone, email } = req.body
-    if (!phone && !email) {
-      return res.status(400).json({ success: false, message: 'Phone number or email is required' })
-    }
+    const email = String(req.body.email || '').trim().toLowerCase()
     try {
       // Find or create user
-      const query = phone ? { phone } : { email }
+      const query = { email }
       let user = await User.findOne(query)
       if (!user) {
-        user = await User.create({ phone, email })
+        // Phone is collected during onboarding. Email is the only sign-in OTP channel.
+        user = await User.create({ email })
       }
 
       // Check OTP cooldown (prevent spamming)
@@ -82,24 +86,19 @@ router.post(
       const expiresInMinutes = Number.isFinite(configuredMinutes) && configuredMinutes > 0 ? configuredMinutes : 10
       const expiresAt = new Date(Date.now() + expiresInMinutes * 60 * 1000)
 
-      user.otp = hashOTP(phone || email, otp)
+      user.otp = hashOTP(email, otp)
       user.otpExpiresAt = expiresAt
       user.otpAttempts = 0
       await user.save()
 
-      // Send OTP through the selected channel.
-      if (phone) {
-        const sent = await sendOTP(phone, otp)
-        if (!sent.success) return res.status(503).json({ success: false, message: 'Unable to send the verification code. Please try again later.' })
-      } else {
-        const sent = await sendOTPEmail(email, otp)
-        if (!sent.success) return res.status(503).json({ success: false, message: 'Unable to send the email verification code. Please try again later.' })
-      }
+      const sent = await sendOTPEmail(email, otp)
+      if (!sent.success) return res.status(503).json({ success: false, message: 'Unable to send the email verification code. Please try again later.' })
 
       res.json({
         success: true,
-        message: `Verification code sent to ${phone || email}`,
+        message: `Verification code sent to ${email}`,
         expiresAt: expiresAt.toISOString(),
+        otpToken: signOtpChallenge(user._id, email, user.otp, expiresAt.toISOString()),
         // Only return OTP in development for easy testing
         ...(process.env.NODE_ENV === 'development' && { devOtp: otp }),
       })
@@ -129,22 +128,26 @@ router.post(
       return res.status(400).json({ success: false, errors: errors.array() })
     }
 
-    const { phone, email, otp } = req.body
-    if (!phone && !email) {
-      return res.status(400).json({ success: false, message: 'Phone or email required' })
-    }
+    const email = String(req.body.email || '').trim().toLowerCase()
+    const { otp, otpToken } = req.body
+    if (!email) return res.status(400).json({ success: false, message: 'Email is required' })
 
     try {
-      const query = phone ? { phone } : { email }
-      const user = await User.findOne(query)
+      const user = await User.findOne({ email })
 
       if (!user) {
         return res.status(404).json({ success: false, message: 'User not found' })
       }
 
-      // Check expiry
+      const challenge = readOtpChallenge(otpToken)
+      const challengeContact = email
+      const challengeValid = challenge && challenge.userId === user._id && challenge.contact === challengeContact &&
+        challenge.expiresAt && new Date(challenge.expiresAt).getTime() > Date.now()
+
+      // Check expiry. The signed challenge keeps verification correct when a
+      // serverless region briefly reads a stale Supabase replica after resend.
       const expiryMs = user.otpExpiresAt ? new Date(user.otpExpiresAt).getTime() : NaN
-      if (!Number.isFinite(expiryMs) || expiryMs <= Date.now()) {
+      if (!challengeValid && (!Number.isFinite(expiryMs) || expiryMs <= Date.now())) {
         return res.status(400).json({ success: false, message: 'Verification code has expired. Request a new one.' })
       }
 
@@ -154,7 +157,9 @@ router.post(
 
       // Validate the signing configuration before mutating the attempt counter.
       // A deployment problem must not consume a user's OTP attempts.
-      const submittedHash = hashOTP(phone || email, otp)
+      // Keep legacy OTPs valid during the one-time phone-format migration.
+      const submittedHash = hashOTP(email, otp)
+      const validChallenge = challengeValid && challenge.otpHash === submittedHash
 
       // Increment attempt counter
       user.otpAttempts = (user.otpAttempts || 0) + 1
@@ -164,7 +169,7 @@ router.post(
       const storedHash = String(user.otp || '')
       const validOTP = /^[a-f0-9]{64}$/i.test(storedHash) &&
         crypto.timingSafeEqual(Buffer.from(storedHash, 'hex'), Buffer.from(submittedHash, 'hex'))
-      if (!validOTP) {
+      if (!validChallenge && !validOTP) {
         return res.status(400).json({
           success: false,
           message: `Incorrect code. ${3 - user.otpAttempts} attempt(s) remaining.`,
@@ -227,6 +232,7 @@ router.put(
   [
     body('firstName').notEmpty().withMessage('First name is required'),
     body('lastName').notEmpty().withMessage('Last name is required'),
+    body('phone').optional().matches(/^(\+?234|0)[789]\d{9}$/).withMessage('Invalid Nigerian phone number'),
     body('dateOfBirth').isISO8601().withMessage('Invalid date of birth'),
     body('gender').isIn(['Male', 'Female', 'Other']).withMessage('Invalid gender'),
     body('kinName').notEmpty().withMessage('Next of kin name is required'),
@@ -243,10 +249,14 @@ router.put(
 
     try {
       const { firstName, lastName, dateOfBirth, gender, kinName, kinPhone, kinRelation } = req.body
+      const phone = req.body.phone || req.user.phone
+      if (!phone) return res.status(400).json({ success: false, message: 'Phone number is required to finish onboarding.' })
+      const phoneDigits = String(phone).replace(/\D/g, '')
+      const normalisedPhone = phoneDigits.startsWith('234') ? `+${phoneDigits}` : `+234${phoneDigits.slice(1)}`
 
       const user = await User.findByIdAndUpdate(
         req.user._id,
-        { firstName, lastName, dateOfBirth, gender, kinName, kinPhone, kinRelation, isOnboarded: true },
+        { firstName, lastName, phone: normalisedPhone, dateOfBirth, gender, kinName, kinPhone, kinRelation, isOnboarded: true },
         { new: true, runValidators: true }
       )
 
@@ -255,14 +265,12 @@ router.put(
       delete user.otpExpiresAt
       delete user.otpAttempts
 
-      // Send welcome SMS
-      if (user.phone) {
-        await sendWelcome(user.phone, firstName)
-      }
-
       res.json({ success: true, user })
     } catch (err) {
       console.error('profile update error:', err)
+      if (err.status === 409 || err.details?.code === '23505') {
+        return res.status(409).json({ success: false, message: 'That phone number is already attached to another account.' })
+      }
       res.status(500).json({ success: false, message: 'Failed to update profile' })
     }
   }

@@ -1,195 +1,98 @@
-/**
- * USSD Route — Africa's Talking
- * Handles all USSD sessions for PAYG.
- *
- * Africa's Talking POSTs to this endpoint on every USSD interaction.
- * Respond with:
- *   CON <text>  → continue (show menu, wait for input)
- *   END <text>  → end session (show final message)
- *
- * Mount in server.js:
- *   app.use("/api/ussd", require("./routes/ussd"));
- *
- * Africa's Talking Dashboard → USSD → Callback URL:
- *   https://your-vercel-domain/api/ussd?token=AT_USSD_CALLBACK_TOKEN
- */
-
-const express = require("express");
-const crypto = require("crypto");
-const router = express.Router();
-const User = require("../models/User");
-const Subscription = require("../models/Subscription");
-
-
-// ─── SESSION STORE (in-memory, replace with Redis in production) ──────────────
-// Stores pending airtime deduction confirmations keyed by sessionId
-
-// ─── HELPERS ──────────────────────────────────────────────────────────────────
+/** Africa's Talking USSD callback for PAYG Health. */
+const express = require('express')
+const crypto = require('crypto')
+const router = express.Router()
+const User = require('../models/User')
+const Subscription = require('../models/Subscription')
 
 function normalisePhone(raw) {
-  if (!raw) return null;
-  const digits = raw.replace(/\D/g, "");
-  if (digits.startsWith("234")) return `0${digits.slice(3)}`;
-  if (digits.startsWith("0")) return digits;
-  return digits;
+  if (!raw) return null
+  const digits = String(raw).replace(/\D/g, '')
+  if (digits.startsWith('234')) return `0${digits.slice(3)}`
+  return digits.startsWith('0') ? digits : digits
+}
+
+function naira(amount) {
+  return Number(amount || 0).toLocaleString('en-NG')
 }
 
 function planLabel(plan) {
-  const labels = { Basic: "Basic ₦500", Standard: "Standard ₦1,000", Premium: "Premium ₦2,000" };
-  return labels[plan] || plan;
+  const prices = { Basic: 500, Standard: 1000, Premium: 2000 }
+  return `${plan} N${naira(prices[plan] || 0)}`
 }
 
-// ─── MAIN USSD HANDLER ────────────────────────────────────────────────────────
-
-router.post("/", express.urlencoded({ extended: false }), async (req, res) => {
-  const expectedToken = process.env.AT_USSD_CALLBACK_TOKEN || '';
-  const providedToken = String(req.query.token || '');
-  const expectedBytes = Buffer.from(expectedToken);
-  const providedBytes = Buffer.from(providedToken);
-  if (!expectedToken || expectedBytes.length !== providedBytes.length || !crypto.timingSafeEqual(expectedBytes, providedBytes)) {
-    return res.status(401).type('text/plain').send('END Service unavailable.');
+function mainMenu(user, subscription) {
+  if (!user || !user.isOnboarded) {
+    return 'CON Welcome to PAYG Health\n1. Register\n2. Check coverage\n3. About PAYG\n0. Exit'
   }
-  const { phoneNumber, text } = req.body;
+  const status = subscription?.status || 'inactive'
+  return `CON PAYG Health - ${user.firstName || 'Member'}\nStatus: ${status.toUpperCase()}\nWallet: N${naira(subscription?.walletBalance)}\n\n1. Wallet funding info\n2. Check coverage\n3. My plan\n4. File a claim\n0. Exit`
+}
 
-  // Split the input chain so we can navigate multi-step menus
-  // text is cumulative: "1", "1*2", "1*2*500" etc.
+function coverageMessage(subscription) {
+  if (!subscription) return 'END No PAYG plan was found. Visit payg.ng to get started.'
+  const endDate = subscription.coverageEndDate
+    ? new Date(subscription.coverageEndDate).toLocaleDateString('en-NG')
+    : 'Not set'
+  return `END PAYG Coverage\nPolicy: ${subscription.policyNumber}\nPlan: ${planLabel(subscription.plan)}\nStatus: ${(subscription.status || 'inactive').toUpperCase()}\nWallet: N${naira(subscription.walletBalance)}\nCoverage ends: ${endDate}`
+}
 
-   // how deep we are
-   // most recent input
-
-  let response;
+router.post('/', express.urlencoded({ extended: false }), async (req, res) => {
+  const expectedToken = process.env.AT_USSD_CALLBACK_TOKEN || ''
+  const providedToken = String(req.query.token || '')
+  const expectedBytes = Buffer.from(expectedToken)
+  const providedBytes = Buffer.from(providedToken)
+  if (!expectedToken || expectedBytes.length !== providedBytes.length || !crypto.timingSafeEqual(expectedBytes, providedBytes)) {
+    return res.status(401).type('text/plain').send('END Service unavailable.')
+  }
 
   try {
-    // Normalise phone for DB lookup
-    const phone = normalisePhone(phoneNumber);
-    const user = await User.findOne({ phone });
-    const subscription = user
-      ? await Subscription.findOne({ user: user._id })
-      : null;
+    const phone = normalisePhone(req.body.phoneNumber)
+    const inputs = String(req.body.text || '').split('*').filter(Boolean)
+    const user = phone ? await User.findOne({ phone }) : null
+    const subscription = user ? await Subscription.findOne({ user: user._id }) : null
+    let response
 
-    // ── ROOT MENU ─────────────────────────────────────────────────────────────
-    if (text === "") {
-      if (!user || !user.isOnboarded) {
-        response = `CON Welcome to PAYG Health Insurance
-1. Register
-2. Check coverage
-3. About PAYG`;
+    if (inputs.length === 0) {
+      response = mainMenu(user, subscription)
+    } else if (inputs.at(-1) === '0') {
+      // A zero at any level returns to the home menu; zero from home exits.
+      response = inputs.length === 1 ? 'END Thank you for using PAYG Health.' : mainMenu(user, subscription)
+    } else if (!user || !user.isOnboarded) {
+      const choice = inputs[0]
+      if (choice === '1') {
+        response = 'END To register, visit payg.ng or use the PAYG app. Sign up with this phone number.'
+      } else if (choice === '2') {
+        response = coverageMessage(null)
+      } else if (choice === '3') {
+        response = 'END PAYG Health helps you build access to health cover through a monthly plan. Plans start at N500. Visit payg.ng to learn more.'
       } else {
-        const balance = subscription ? subscription.walletBalance : 0;
-        const status = subscription ? subscription.status : "inactive";
-        const statusLabel = status === "active" ? "✅ Active" : "⚠️ Inactive";
-        response = `CON PAYG — ${user.firstName}
-Status: ${statusLabel}
-Wallet: ₦${balance.toLocaleString()}
-
-1. Top up wallet
-2. Check coverage
-3. My plan
-4. File a claim
-0. Exit`;
+        response = `${mainMenu(null, null)}\nInvalid option. Please choose 1, 2, 3 or 0.`
+      }
+    } else {
+      const choice = inputs[0]
+      if (choice === '1') {
+        response = 'END Wallet funding is available in the PAYG app using Paystack. This USSD session cannot confirm an airtime charge.'
+      } else if (choice === '2') {
+        response = coverageMessage(subscription)
+      } else if (choice === '3') {
+        if (!subscription) {
+          response = 'END No plan was found. Visit payg.ng to get started.'
+        } else {
+          response = `END My Plan\nPlan: ${planLabel(subscription.plan)}\nMonthly amount: N${naira(subscription.planPrice)}\nWallet: N${naira(subscription.walletBalance)}\nStill needed: N${naira(subscription.remainingBalance)}\nStatus: ${(subscription.status || 'inactive').toUpperCase()}`
+        }
+      } else if (choice === '4') {
+        response = 'END To file a claim, use the PAYG app or visit payg.ng and open Claims. Keep your hospital receipt available.'
+      } else {
+        response = `${mainMenu(user, subscription)}\nInvalid option. Please choose 1, 2, 3, 4 or 0.`
       }
     }
 
-    // ── LEVEL 1 CHOICES ───────────────────────────────────────────────────────
-    else if (text === "1" && (!user || !user.isOnboarded)) {
-      response = `CON To register, please visit:
-payg.ng
-
-Or download the PAYG app and sign up with this number (${phoneNumber}).
-
-0. Back`;
-    }
-
-    else if (text === "2" || (text.startsWith("2") && !user)) {
-      // Check coverage — works for unregistered too (shows info)
-      if (!user || !subscription) {
-        response = `END You do not have an active PAYG plan.
-
-Visit payg.ng to sign up and get covered from ₦500/month.`;
-      } else {
-        const { status, walletBalance, coverageEndDate, plan, policyNumber } =
-          subscription;
-        const days =
-          coverageEndDate
-            ? Math.max(
-                0,
-                Math.ceil(
-                  (new Date(coverageEndDate) - Date.now()) / 86400000
-                )
-              )
-            : 0;
-        response = `END PAYG Coverage
-Policy: ${policyNumber}
-Plan: ${planLabel(plan)}
-Status: ${status.toUpperCase()}
-Wallet: ₦${walletBalance.toLocaleString()}
-Days left: ${days}`;
-      }
-    }
-
-    else if (text === "3" && !user) {
-      response = `END PAYG Health Insurance
-Pay small daily amounts to build coverage.
-Plans from ₦500/month.
-Visit payg.ng to get started.`;
-    }
-
-    // ── REGISTERED USER FLOWS ─────────────────────────────────────────────────
-
-    // Session confirmation does not verify a money debit. Keep this menu informational
-    // until a carrier-approved billing product supplies a charge result.
-    else if (text === "1" || text.startsWith("1*")) {
-      response = `END USSD airtime wallet top-up is unavailable. This USSD session cannot confirm an airtime charge. Please use Paystack in the PAYG app.`;
-    }
-    // 3. MY PLAN
-    else if (text === "3") {
-      if (!subscription) {
-        response = `END No plan found. Visit payg.ng to get started.`;
-      } else {
-        const planPrice = { Basic: 500, Standard: 1000, Premium: 2000 };
-        const price = planPrice[subscription.plan] || 0;
-        const remaining = Math.max(0, price - subscription.walletBalance);
-        response = `END My Plan
-Plan: ${planLabel(subscription.plan)}
-Price: ₦${price.toLocaleString()}/month
-Wallet: ₦${subscription.walletBalance.toLocaleString()}
-Still needed: ₦${remaining.toLocaleString()}
-Status: ${subscription.status.toUpperCase()}
-
-To change plan, visit payg.ng`;
-      }
-    }
-
-    // 4. FILE A CLAIM (redirect to app — USSD not ideal for claim details)
-    else if (text === "4") {
-      response = `END To file a claim, please use the PAYG app or website:
-
-1. Visit payg.ng
-2. Go to Claims
-3. Upload hospital receipt
-
-Claim ref will be sent by SMS. Questions? Email help@payg.ng`;
-    }
-
-    // 0. EXIT
-    else if (text === "0") {
-      response = `END Thank you for using PAYG. Stay covered! 💙`;
-    }
-
-    // ── FALLBACK ──────────────────────────────────────────────────────────────
-    else {
-      response = `CON Invalid option. Please try again.
-
-0. Back to main menu`;
-    }
-  } catch (err) {
-    console.error("USSD error:", err);
-    response = `END Sorry, something went wrong. Please try again later or visit payg.ng.`;
+    res.type('text/plain').send(response)
+  } catch (error) {
+    console.error('USSD error:', error.message)
+    res.type('text/plain').send('END Sorry, something went wrong. Please try again later or visit payg.ng.')
   }
+})
 
-  // Africa's Talking expects plain text, Content-Type: text/plain
-  res.set("Content-Type", "text/plain");
-  res.send(response);
-});
-
-module.exports = router;
+module.exports = router

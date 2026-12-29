@@ -61,6 +61,7 @@ const css = `
     font-family: inherit; font-size: 13px; font-weight: 700; transition: all 0.18s; }
   .auth-tab.active { background: ${T.s1}; color: ${T.ink}; box-shadow: 0 1px 6px rgba(0,0,0,0.4); }
   .auth-tab.inactive { background: transparent; color: ${T.muted}; }
+  .auth-tab:disabled { cursor: not-allowed; opacity: .65; }
   .teal-btn {
     width: 100%; background: ${T.t6};
     color: #FFFFFF; font-weight: 800; font-size: 15px; font-family: inherit;
@@ -81,11 +82,12 @@ const css = `
 `
 
 export default function Auth() {
-  const [mode, setMode]       = useState('phone')
+  const mode = 'email'
   const [step, setStep]       = useState('input')
   const [value, setValue]     = useState('')
   const [otp, setOtp]         = useState(['', '', '', ''])
   const [devCode, setDevCode] = useState(null)
+  const [otpToken, setOtpToken] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError]     = useState('')
   const [resendTimer, setResendTimer] = useState(0)
@@ -146,13 +148,18 @@ export default function Auth() {
   }
 
   const handleSend = async () => {
+    if (mode === 'phone') {
+      setError('Phone OTP is coming soon. Please use email for now.')
+      return
+    }
     const err = validate()
     if (err) { setError(err); return }
     setError(''); setLoading(true)
     try {
-      const contact = mode === 'phone' ? { phone: value } : { email: value }
+      const contact = { email: value.trim().toLowerCase() }
       const data = await api.auth.sendOtp(contact)
       setDevCode(data.devOtp || null)
+      setOtpToken(data.otpToken || null)
       const expiresAt = data.expiresAt ? new Date(data.expiresAt).getTime() : Date.now() + 10 * 60 * 1000
       setOtpExpiresAt(expiresAt)
       setOtpSecondsLeft(Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000)))
@@ -197,8 +204,8 @@ export default function Auth() {
     if (code.length < 4) { setError('Enter the 4-digit code'); return }
     setError(''); setLoading(true)
     try {
-      const contact = mode === 'phone' ? { phone: value } : { email: value }
-      const data = await api.auth.verifyOtp(contact, code)
+      const contact = { email: value.trim().toLowerCase() }
+      const data = await api.auth.verifyOtp({ ...contact, otpToken }, code)
       if (data.token) localStorage.setItem('payg_token', data.token)
       login({ id: data.user.id, phone: data.user.phone, email: data.user.email,
         firstName: data.user.firstName, lastName: data.user.lastName, isOnboarded: data.user.isOnboarded })
@@ -271,11 +278,15 @@ export default function Auth() {
               display: 'flex', background: T.s2, border: `1px solid ${T.border}`,
               borderRadius: 13, padding: 4, marginBottom: 24,
             }}>
-              {[['phone', 'smartphone', 'Phone'], ['email', 'mail', 'Email']].map(([m, ic, lb]) => (
+              {[['email', 'mail', 'Email', false]].map(([m, ic, lb, unavailable]) => (
                 <button key={m}
-                  onClick={() => { setMode(m); setValue(''); setError('') }}
-                  className={`auth-tab ${mode === m ? 'active' : 'inactive'}`}>
-                  <span className="icon-o" style={{ fontSize: 16 }}>{ic}</span> {lb}
+                  disabled={unavailable}
+                  onClick={() => { setValue(''); setError('') }}
+                  className={`auth-tab ${mode === m ? 'active' : 'inactive'}`}
+                  title={unavailable ? 'Phone OTP is coming soon' : undefined}>
+                  <span className="icon-o" style={{ fontSize: 16 }}>{ic}</span>
+                  {lb}
+                  {unavailable && <span style={{ fontSize: 9, color: T.orange || '#9DBB75', marginLeft: 2 }}>Coming soon</span>}
                 </button>
               ))}
             </div>
@@ -313,6 +324,10 @@ export default function Auth() {
                 className="auth-input" style={{ marginBottom: 4 }}
               />
             )}
+
+            <p style={{ color: T.muted, fontSize: 12, marginTop: 8, lineHeight: 1.5 }}>
+              We’ll email you a one-time verification code. We’ll collect your phone number during account setup.
+            </p>
 
             {error && (
               <p role="alert" style={{ color: '#F87171', fontSize: 12, marginTop: 6, marginBottom: 4,

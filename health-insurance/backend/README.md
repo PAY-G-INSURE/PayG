@@ -7,7 +7,7 @@ Express API for the PAYG Health Insurance frontend. Persistent application data 
 1. Create a Supabase project.
 2. In Supabase Dashboard > SQL Editor, run [`supabase/schema.sql`](supabase/schema.sql).
 3. Copy `.env.example` to `.env` and set `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `JWT_SECRET`.
-4. Add the Paystack and Africa's Talking credentials for the integrations you want to exercise.
+4. Add Resend credentials for email OTP. Paystack demo credentials are used for staging. Africa's Talking is optional for USSD/admin messaging and is not used for customer OTP.
 5. Run `npm install`, then `npm run dev`.
 6. Open `http://localhost:5000/health` and confirm `db` reports `connected`.
 
@@ -45,7 +45,9 @@ The repository root is one Vercel Services project with three services declared 
 
 Configure the backend service's environment with `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `JWT_SECRET`, `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH`, `PAYSTACK_SECRET_KEY`, and any Africa's Talking credentials. Set `FRONTEND_URL` to the production site origin and any preview origins that should be allowed. Configure `VITE_PAYSTACK_PUBLIC_KEY` for the frontend build. Leave `VITE_API_BASE_URL` unset so the browser uses same-origin `/api`. Never put server secrets in `VITE_` variables. After setting or changing variables, redeploy the project.
 
-Live Paystack payment initialization and production claim submission currently return 503. Insurer-approved terms, policy issuance, and claims handling are not yet implemented. Test-mode payment flows can be exercised in a preview, but a wallet funding threshold must not be represented as an insurer-issued policy.
+Paystack is currently exercised with demo/test keys. Production claim intake is enabled and stores customer submissions for PAYG admin review. Secure evidence upload and the insurer's adjudication/payout integration remain outstanding. A PAYG review or wallet funding threshold must not be represented as insurer approval or an issued policy.
+
+Customer verification uses email OTP only. Phone numbers are collected during onboarding for contact and policy records; SMS is not an authentication channel.
 
 Apply the Supabase schema before deploying, then verify `/health` reports `db: connected`. The API's `/health` endpoint and all `/api/*` routes are routed to the backend service.
 

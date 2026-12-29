@@ -5,7 +5,7 @@ const Claim = require('../models/Claim')
 const Subscription = require('../models/Subscription')
 const { protect } = require('../middleware/auth')
 const notif = require('../utils/notifications')
-const { sendClaimSubmitted } = require('../utils/sms')
+const { sendEmail } = require('../utils/email')
 
 const router = express.Router()
 
@@ -37,9 +37,6 @@ router.post(
     body('amountClaimed').isInt({ min: 100 }).withMessage('Amount must be at least ₦100'),
   ],
   async (req, res) => {
-    if (process.env.NODE_ENV === 'production') {
-      return res.status(503).json({ success: false, message: 'Claims are unavailable until insurer policy issuance and claims handling are confirmed.' })
-    }
     const errors = validationResult(req)
     if (!errors.isEmpty()) {
       return res.status(400).json({ success: false, errors: errors.array() })
@@ -55,13 +52,14 @@ router.post(
         })
       }
 
-      // Check treatment date is within 90 days
+      // Do not accept future treatment dates or submissions older than the
+      // documented intake window. Insurer eligibility is a separate review.
       const treatmentDate = new Date(req.body.treatmentDate)
       const ninetyDaysAgo = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000)
-      if (treatmentDate < ninetyDaysAgo) {
+      if (treatmentDate > new Date() || treatmentDate < ninetyDaysAgo) {
         return res.status(400).json({
           success: false,
-          message: 'Claims must be submitted within 90 days of treatment.',
+          message: 'Treatment date must be within the last 90 days.',
         })
       }
 
@@ -71,15 +69,19 @@ router.post(
         description: req.body.description,
         hospital: req.body.hospital,
         treatmentDate,
-        amountClaimed: req.body.amountClaimed,
+        amountClaimed: Number(req.body.amountClaimed),
+        documents: Array.isArray(req.body.documents) ? req.body.documents : [],
       })
 
       // Notifications
       await notif.claimSubmitted(req.user._id, claim.ref)
 
-      if (req.user.phone) {
-        await sendClaimSubmitted(req.user.phone, claim.ref)
-      }
+      if (req.user.email) await sendEmail({
+        to: req.user.email,
+        subject: `PAYG claim ${claim.ref} received`,
+        text: `We received claim ${claim.ref}. It is in the PAYG review queue. Submission does not confirm insurer eligibility or payment.`,
+        html: `<p>We received claim <strong>${claim.ref}</strong>.</p><p>It is in the PAYG review queue. Submission does not confirm insurer eligibility or payment.</p>`,
+      })
 
       res.status(201).json({
         success: true,

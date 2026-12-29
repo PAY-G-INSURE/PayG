@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AppProvider } from './context/AppContext.jsx'
+import { useApp } from './context/AppContext.jsx'
 import Landing from './pages/Landing.jsx'
 import Auth from './pages/Auth.jsx'
 import Onboarding from './pages/Onboarding.jsx'
@@ -23,6 +24,14 @@ import {
   AdminBroadcast,
 } from './admin/pages/AdminPages'
 
+function ProtectedRoute({ children }) {
+  const { user, authLoading } = useApp()
+  if (authLoading) {
+    return <div style={{ minHeight: '100vh', background: '#0A1F12' }} aria-label="Loading account" />
+  }
+  return user ? children : <Navigate to="/auth" replace />
+}
+
 export default function App() {
   const basename = import.meta.env.VITE_APP_BASE_PATH || '/'
 
@@ -35,17 +44,17 @@ export default function App() {
             {/* ── Public routes ── */}
             <Route path="/" element={<Landing />} />
             <Route path="/auth" element={<Auth />} />
-            <Route path="/onboarding" element={<Onboarding />} />
+            <Route path="/onboarding" element={<ProtectedRoute><Onboarding /></ProtectedRoute>} />
             <Route path="/terms" element={<Terms />} />
             <Route path="/privacy" element={<Privacy />} />
 
             {/* ── App routes ── */}
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/plans" element={<Plans />} />
-            <Route path="/payment" element={<Payment />} />
-            <Route path="/claims" element={<Claims />} />
-            <Route path="/profile" element={<Profile />} />
-            <Route path="/notifications" element={<Notifications />} />
+            <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+            <Route path="/plans" element={<ProtectedRoute><Plans /></ProtectedRoute>} />
+            <Route path="/payment" element={<ProtectedRoute><Payment /></ProtectedRoute>} />
+            <Route path="/claims" element={<ProtectedRoute><Claims /></ProtectedRoute>} />
+            <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+            <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
 
             {/* ── Hidden admin routes — not linked anywhere in UI ── */}
             <Route path="/x/admin/login" element={<AdminLogin />} />

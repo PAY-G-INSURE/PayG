@@ -1,5 +1,5 @@
 -- Paystack allocation ledger and net wallet credit. Apply once to an existing database.
-drop function if exists public.finalize_paystack_payment(text, uuid, numeric, text);
+drop function if exists public.finalize_paystack_payment(text, uuid, numeric, numeric, text);
 create or replace function public.finalize_paystack_payment(
   p_reference text,
   p_user_id uuid,

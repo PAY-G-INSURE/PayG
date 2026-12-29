@@ -39,7 +39,10 @@ const css = `
   .teal-btn:active { transform: scale(0.98); }
   .ob-cta { box-shadow: 0 0 0 1px rgba(166,237,170,.16), 0 12px 28px rgba(39,131,61,.32), 0 0 24px rgba(101,195,122,.12); animation: ob-cta-pulse 2.8s ease-in-out infinite; }
   .ob-cta:hover { box-shadow: 0 0 0 1px rgba(166,237,170,.3), 0 16px 34px rgba(39,131,61,.42), 0 0 34px rgba(101,195,122,.2); }
-  .ob-next-hint { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 340px; margin: 0 auto 14px; padding: 10px 12px; border: 1px solid rgba(101,195,122,.22); border-radius: 14px; background: rgba(101,195,122,.07); color: ${T.t4}; text-align: left; }
+  .ob-next-hint { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 340px; min-height: 54px; margin: 0 auto 14px; padding: 10px 16px; border: 1px solid rgba(101,195,122,.42); border-radius: 14px; background: rgba(101,195,122,.08); color: ${T.t4}; text-align: left; cursor: pointer; font: inherit; box-shadow: 0 0 0 1px rgba(166,237,170,.08), 0 10px 26px rgba(39,131,61,.22), 0 0 24px rgba(101,195,122,.12); transition: background .15s, border-color .15s, box-shadow .15s, transform .1s; }
+  .ob-next-hint:hover { background: rgba(101,195,122,.14); border-color: rgba(101,195,122,.72); box-shadow: 0 0 0 1px rgba(166,237,170,.18), 0 14px 30px rgba(39,131,61,.32), 0 0 30px rgba(101,195,122,.2); }
+  .ob-next-hint:active { transform: scale(.985); }
+  .ob-next-hint:focus-visible { outline: 3px solid rgba(117,204,134,.38); outline-offset: 3px; }
   .ob-next-hint strong { display: block; color: ${T.ink}; font-size: 12px; margin-top: 2px; }
   .ob-next-hint .icon-o { font-size: 18px; }
   @keyframes ob-cta-pulse { 0%, 100% { box-shadow: 0 0 0 1px rgba(166,237,170,.16), 0 12px 28px rgba(39,131,61,.32), 0 0 24px rgba(101,195,122,.12); } 50% { box-shadow: 0 0 0 1px rgba(166,237,170,.28), 0 14px 32px rgba(39,131,61,.38), 0 0 34px rgba(101,195,122,.22); } }
@@ -78,7 +81,7 @@ export default function Onboarding() {
   const { login, changePlan } = useApp()
   const [step, setStep] = useState(0)
   const [form, setForm] = useState({
-    firstName: '', lastName: '', dob: '', gender: '',
+    firstName: '', lastName: '', phone: '', dob: '', gender: '',
     kinName: '', kinPhone: '', kinRelation: '', plan: 'Standard',
   })
   const [errors, setErrors] = useState({})
@@ -89,6 +92,7 @@ export default function Onboarding() {
     const e = {}
     if (!form.firstName.trim()) e.firstName = 'Required'
     if (!form.lastName.trim())  e.lastName  = 'Required'
+    if (!/^0[789]\d{9}$/.test(form.phone)) e.phone = 'Enter a valid Nigerian phone number'
     if (!form.dob)               e.dob       = 'Required'
     if (!form.gender)            e.gender    = 'Required'
     setErrors(e); return Object.keys(e).length === 0
@@ -109,7 +113,7 @@ export default function Onboarding() {
 
       try {
         const profile = await api.auth.updateProfile({
-          firstName: form.firstName, lastName: form.lastName, dateOfBirth: form.dob, gender: form.gender,
+          firstName: form.firstName, lastName: form.lastName, phone: form.phone, dateOfBirth: form.dob, gender: form.gender,
           kinName: form.kinName, kinPhone: form.kinPhone, kinRelation: form.kinRelation,
         })
         await changePlan(form.plan === 'Basic' ? 1 : form.plan === 'Standard' ? 2 : 3)
@@ -122,9 +126,9 @@ export default function Onboarding() {
   }
 
   const planOptions = [
-    { id: 'Basic',    price: '₦500/mo',   benefit: 'Clinic visits',             icon: 'local_hospital',   iconBg: 'rgba(101,195,122,0.12)',   iconColor: T.t4 },
-    { id: 'Standard', price: '₦1,000/mo', benefit: 'General care + virtual',    icon: 'health_and_safety', iconBg: 'var(--t6)', iconColor: '#0A1F12', featured: true },
-    { id: 'Premium',  price: '₦2,000/mo', benefit: 'Full coverage',             icon: 'workspace_premium', iconBg: 'rgba(245,158,11,0.12)',   iconColor: T.amber },
+    { id: 'Basic',    percentage: '10%', benefit: 'Clinic visits',             icon: 'local_hospital',   iconBg: 'rgba(101,195,122,0.12)',   iconColor: T.t4 },
+    { id: 'Standard', percentage: '20%', benefit: 'General care + virtual',    icon: 'health_and_safety', iconBg: 'var(--t6)', iconColor: '#0A1F12', featured: true },
+    { id: 'Premium',  percentage: '40%', benefit: 'Full coverage',             icon: 'workspace_premium', iconBg: 'rgba(245,158,11,0.12)',   iconColor: T.amber },
   ]
 
   const progress = (step / (STEPS.length - 1)) * 100
@@ -258,6 +262,12 @@ export default function Onboarding() {
               </div>
 
               <div style={{ marginBottom: 16 }}>
+                <label className="label">Phone Number</label>
+                <input type="tel" inputMode="numeric" value={form.phone} onChange={e => set('phone', e.target.value.replace(/\D/g, '').slice(0, 11))} placeholder="08012345678" className={`ob-input${errors.phone ? ' err' : ''}`} />
+                {errors.phone && <p className="err-msg">{errors.phone}</p>}
+              </div>
+
+              <div style={{ marginBottom: 16 }}>
                 <label className="label">Date of Birth</label>
                 <input type="date" value={form.dob} onChange={e => set('dob', e.target.value)}
                   className={`ob-input${errors.dob ? ' err' : ''}`} />
@@ -339,7 +349,7 @@ export default function Onboarding() {
                       </div>
                       <p style={{ fontSize: 12, color: T.muted }}>{p.benefit}</p>
                     </div>
-                    <p style={{ fontWeight: 800, fontSize: 14, color: T.ink, flexShrink: 0 }}>{p.price}</p>
+                    <p style={{ fontWeight: 800, fontSize: 14, color: T.ink, flexShrink: 0 }}>{p.percentage}</p>
                   </button>
                 ))}
               </div>
@@ -371,19 +381,18 @@ export default function Onboarding() {
 
           {/* CTA */}
           {nextStepLabel && (
-            <div className="ob-next-hint" aria-live="polite">
+            <button type="button" onClick={next} className="ob-next-hint" aria-label={`Next: ${nextStepLabel}`}>
               <span className="icon-o">arrow_forward</span>
-              <span><span style={{ fontSize: 10, fontWeight: 800, letterSpacing: 1, textTransform: 'uppercase' }}>Next up</span><strong>{nextStepLabel}</strong></span>
-            </div>
+              <span style={{ flex: 1 }}><span style={{ fontSize: 10, fontWeight: 800, letterSpacing: 1, textTransform: 'uppercase' }}>Next</span><strong>{nextStepLabel}</strong></span>
+              <span className="icon-o" aria-hidden="true">chevron_right</span>
+            </button>
           )}
 
-          <button onClick={next} className="teal-btn ob-cta">
-            {step === STEPS.length - 1
-              ? <><span className="icon-o">rocket_launch</span>Go to Dashboard</>
-              : step === 0
-              ? <><span className="icon-o">arrow_forward</span>Start with personal details</>
-              : <><span className="icon-o">arrow_forward</span>Continue to {nextStepLabel}</>}
-          </button>
+          {step === STEPS.length - 1 && (
+            <button type="button" onClick={next} className="teal-btn ob-cta">
+              <span className="icon-o">rocket_launch</span>Go to Dashboard
+            </button>
+          )}
 
           {step > 0 && step < STEPS.length - 1 && (
             <button onClick={() => { setStep(s => s - 1); setErrors({}) }} className="back-btn">

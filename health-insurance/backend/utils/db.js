@@ -15,10 +15,12 @@ async function request(path, { method = 'GET', body, headers = {}, count = false
   assertConfigured()
   const response = await fetch(`${baseUrl}/rest/v1/${path}`, {
     method,
+    cache: 'no-store',
     headers: {
       apikey: serviceKey,
       Authorization: `Bearer ${serviceKey}`,
       'Content-Type': 'application/json',
+      'Cache-Control': 'no-cache, no-store',
       ...(body !== undefined ? { Prefer: 'return=representation' } : {}),
       ...headers,
     },

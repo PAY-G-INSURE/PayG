@@ -15,3 +15,5 @@ health-insurance/backend/.env
 # Misc
 .DS_Store
 *.local
+.vercel
+.env*

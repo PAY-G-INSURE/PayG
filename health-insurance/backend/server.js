@@ -22,6 +22,9 @@ const allowedOrigins = (process.env.FRONTEND_URL || 'http://localhost:5174')
   .filter(Boolean)
 
 const app = express()
+// Vercel terminates the proxy before Express; trust it so rate limiting uses
+// the real client address from X-Forwarded-For.
+app.set('trust proxy', 1)
 app.use(helmet())
 app.use(cors({
   origin: allowedOrigins,

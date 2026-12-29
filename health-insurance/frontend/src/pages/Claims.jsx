@@ -72,7 +72,7 @@ const css = `
   }
 `
 
-const CLAIM_TYPES = ['Outpatient', 'Inpatient', 'Pharmacy', 'Lab', 'Dental', 'Optical', 'Emergency', 'Other']
+const CLAIM_TYPES = ['Outpatient', 'Inpatient', 'Pharmacy', 'Laboratory', 'Dental', 'Optical', 'Emergency']
 
 const STATUS_CFG = {
   submitted:    { label: 'Submitted',    bg: 'rgba(101,195,122,0.1)',  color: '#65C37A',  icon: 'schedule' },
@@ -93,7 +93,7 @@ export default function Claims() {
   const { claims, submitClaim } = useApp()
 
   const [showForm, setShowForm] = useState(false)
-  const [form, setForm]         = useState({ type: '', description: '', amount: '' })
+  const [form, setForm]         = useState({ type: '', description: '', hospital: '', treatmentDate: new Date().toISOString().slice(0, 10), amount: '' })
   const [errors, setErrors]     = useState({})
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted]   = useState(false)
@@ -104,6 +104,9 @@ export default function Claims() {
     const e = {}
     if (!form.type) e.type = 'Select a claim type'
     if (!form.description.trim() || form.description.length < 10) e.description = 'Describe in at least 10 characters'
+    if (!form.hospital.trim()) e.hospital = 'Enter the provider or hospital name'
+    if (!form.treatmentDate) e.treatmentDate = 'Select the treatment date'
+    else if (new Date(`${form.treatmentDate}T00:00:00`) > new Date()) e.treatmentDate = 'Treatment date cannot be in the future'
     if (!form.amount || parseInt(form.amount) < 100) e.amount = 'Minimum claim amount is ₦100'
     setErrors(e); return Object.keys(e).length === 0
   }
@@ -112,9 +115,9 @@ export default function Claims() {
     if (!validate()) return
     setSubmitting(true)
     try {
-      await submitClaim({ type: form.type, description: form.description, amount: parseInt(form.amount) })
+      await submitClaim({ type: form.type, description: form.description, hospital: form.hospital.trim(), treatmentDate: new Date(`${form.treatmentDate}T12:00:00`).toISOString(), amountClaimed: parseInt(form.amount) })
       setSubmitted(true)
-      setTimeout(() => { setShowForm(false); setSubmitted(false); setForm({ type: '', description: '', amount: '' }) }, 1500)
+      setTimeout(() => { setShowForm(false); setSubmitted(false); setForm({ type: '', description: '', hospital: '', treatmentDate: new Date().toISOString().slice(0, 10), amount: '' }) }, 1500)
     } catch (err) { setErrors({ form: err.message || 'Unable to submit claim' }) }
     finally { setSubmitting(false) }
   }
@@ -147,7 +150,7 @@ export default function Claims() {
             <span className="icon" style={{ fontSize: 48, color: T.border, display: 'block', marginBottom: 14 }}>receipt_long</span>
             <h3 style={{ fontWeight: 800, fontSize: 18, color: T.ink, marginBottom: 8 }}>No claims yet</h3>
             <p style={{ fontSize: 14, color: T.muted, maxWidth: 260, margin: '0 auto 24px', lineHeight: 1.6 }}>
-              Claims can be submitted after insurer policy and claims handling are confirmed.
+              Submit a request for the PAYG team to review. Submission does not confirm insurer eligibility or payment.
             </p>
             <button onClick={() => setShowForm(true)} style={{
               background: `var(--t6)`,
@@ -217,7 +220,7 @@ export default function Claims() {
           <div>
             <p style={{ fontSize: 12, fontWeight: 700, color: T.t4, marginBottom: 4 }}>How claims work</p>
             <p style={{ fontSize: 12, color: '#5EEAD4', lineHeight: 1.6 }}>
-              Submit your claim with a description and amount. Our team will review it and contact you about the outcome and any supporting documents needed.
+              Submit your treatment details for PAYG review. We may ask for supporting documents. Submission does not confirm insurer eligibility or payment.
             </p>
           </div>
         </div>
@@ -265,6 +268,18 @@ export default function Claims() {
                 className={`claim-textarea${errors.description ? ' err' : ''}`}
               />
               {errors.description && <p style={{ color: T.red, fontSize: 11, marginTop: 4 }}>{errors.description}</p>}
+            </div>
+
+            <div style={{ marginTop: 16 }}>
+              {label('Hospital or provider')}
+              <input value={form.hospital} onChange={e => set('hospital', e.target.value)} placeholder="Clinic, pharmacy, or hospital name" className={`claim-textarea${errors.hospital ? ' err' : ''}`} style={{ height: 50, resize: 'none' }} />
+              {errors.hospital && <p style={{ color: T.red, fontSize: 11, marginTop: 4 }}>{errors.hospital}</p>}
+            </div>
+
+            <div style={{ marginTop: 16 }}>
+              {label('Treatment date')}
+              <input type="date" value={form.treatmentDate} max={new Date().toISOString().slice(0, 10)} onChange={e => set('treatmentDate', e.target.value)} className={`claim-textarea${errors.treatmentDate ? ' err' : ''}`} style={{ height: 50, resize: 'none' }} />
+              {errors.treatmentDate && <p style={{ color: T.red, fontSize: 11, marginTop: 4 }}>{errors.treatmentDate}</p>}
             </div>
 
             <div style={{ marginTop: 16 }}>

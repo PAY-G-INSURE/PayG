@@ -7,6 +7,7 @@ const emptySubscription = { plan: 'Basic', planId: 1, status: 'pending', walletB
 
 export function AppProvider({ children }) {
   const [user, setUser] = useState(null)
+  const [authLoading, setAuthLoading] = useState(() => Boolean(localStorage.getItem('payg_token')))
   const [subscription, setSubscription] = useState(emptySubscription)
   const [transactions, setTransactions] = useState([])
   const [notifications, setNotifications] = useState([])
@@ -15,15 +16,31 @@ export function AppProvider({ children }) {
     if (sub) setSubscription(prev => ({ ...prev, ...sub, planId: sub.planId || planIds[sub.plan] || prev.planId }))
   }, [])
   const refresh = useCallback(async () => {
-    if (!localStorage.getItem('payg_token')) return
-    const [me, sub, payments, userClaims, notes, airtime] = await Promise.all([
-      api.auth.me(), api.subscription.get(), api.payments.list(), api.claims.list(), api.notifications.list(), api.airtime.getSettings(),
-    ])
-    setUser(me.user)
-    applySubscription({ ...sub.subscription, airtimeDeduction: airtime.settings })
-    setTransactions(payments.transactions || [])
-    setClaims(userClaims.claims || [])
-    setNotifications(notes.notifications || [])
+    if (!localStorage.getItem('payg_token')) {
+      setAuthLoading(false)
+      return
+    }
+    try {
+      // Resolve identity first. A non-essential dashboard request must not
+      // turn a valid session into an apparent login failure.
+      const me = await api.auth.me()
+      setUser(me.user)
+      const results = await Promise.allSettled([
+        api.subscription.get(), api.payments.list(), api.claims.list(), api.notifications.list(), api.airtime.getSettings(),
+      ])
+      const [sub, payments, userClaims, notes, airtime] = results.map(result => result.status === 'fulfilled' ? result.value : null)
+      if (sub?.subscription) applySubscription({ ...sub.subscription, airtimeDeduction: airtime?.settings })
+      if (payments) setTransactions(payments.transactions || [])
+      if (userClaims) setClaims(userClaims.claims || [])
+      if (notes) setNotifications(notes.notifications || [])
+    } catch (error) {
+      if (error.status === 401) {
+        localStorage.removeItem('payg_token')
+        setUser(null)
+      }
+    } finally {
+      setAuthLoading(false)
+    }
   }, [applySubscription])
   // refresh awaits the API batch before setting state; this effect restores an existing login.
   // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -31,11 +48,12 @@ export function AppProvider({ children }) {
   const login = useCallback((userData) => {
     if (!userData || typeof userData !== 'object') return
     setUser(userData)
+    setAuthLoading(false)
     setTimeout(() => refresh().catch(() => {}), 0)
   }, [refresh])
   const logout = useCallback(() => {
     localStorage.removeItem('payg_token')
-    setUser(null); setSubscription(emptySubscription); setTransactions([]); setClaims([]); setNotifications([])
+    setUser(null); setAuthLoading(false); setSubscription(emptySubscription); setTransactions([]); setClaims([]); setNotifications([])
   }, [])
   const updateUser = useCallback(async (data) => {
     const current = user || {}
@@ -70,7 +88,7 @@ export function AppProvider({ children }) {
     const result = await api.airtime.saveSettings(settings)
     setSubscription(prev => ({ ...prev, airtimeDeduction: result.settings })); return result.settings
   }, [])
-  return <Ctx.Provider value={{ user, subscription, transactions, notifications, claims, login, logout, updateUser, refresh,
+  return <Ctx.Provider value={{ user, authLoading, subscription, transactions, notifications, claims, login, logout, updateUser, refresh,
     setSubscription, changePlan, cancelSubscription, addPayment, submitClaim, markRead, markAllRead, updateAirtimeSettings,
     unreadCount: notifications.filter(n => !n.read).length }}>{children}</Ctx.Provider>
 }

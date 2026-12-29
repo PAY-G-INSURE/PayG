@@ -28,7 +28,7 @@ const notifications = {
 
   claimSubmitted: (userId, ref) =>
     createNotification(userId, 'claim', 'Claim submitted',
-      `Your claim ${ref} has been received and is under review.`),
+      `Your claim ${ref} has been received and queued for PAYG review. Submission does not confirm insurer eligibility or payment.`),
 
   claimApproved: (userId, ref, amount) =>
     createNotification(userId, 'claim', 'Claim approved! 🎉',

@@ -1,7 +1,11 @@
 const { model, fieldsToDb } = require('../utils/modelCompat')
 const { db } = require('../utils/db')
 
-const PLANS = { Basic: { price: 500, id: 1 }, Standard: { price: 1000, id: 2 }, Premium: { price: 2000, id: 3 } }
+const PLANS = {
+  Basic: { price: 500, id: 1, airtimePercentage: 10 },
+  Standard: { price: 1000, id: 2, airtimePercentage: 20 },
+  Premium: { price: 2000, id: 3, airtimePercentage: 40 },
+}
 
 function decorate(row) {
   if (!row) return row

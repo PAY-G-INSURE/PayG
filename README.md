@@ -45,4 +45,4 @@ Vercel is the only deployment target. The current production URL is `https://pay
 2. Verify `/`, `/health-insurance/`, and `/health` on the preview, then test the customer and admin flows against preview data.
 3. Merge after review and green checks. Vercel deploys the three services together to production.
 
-Insurance plan prices, benefits, policy issuance, and the meaning of active coverage require confirmation from the insurer before live customer payments or coverage claims are enabled. The current wallet and plan logic alone does not issue a policy.
+See [Launch readiness](LAUNCH_READINESS.md) for the current decisions and remaining work. Paystack is currently in demo/test mode, email OTP is the only sign-in verification channel, and phone numbers are collected during onboarding. Claim intake and PAYG admin review are available; insurer adjudication, secure evidence upload, and policy issuance still require completion. The current wallet and plan logic alone does not issue a policy.

@@ -20,7 +20,13 @@ async function request(method, path, body, token = localStorage.getItem('payg_to
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   })
   const data = await response.json().catch(() => ({ message: 'Request failed' }))
-  if (!response.ok) throw new Error(data.message || 'Request failed')
+  if (!response.ok) {
+    const message = data.message || data.errors?.[0]?.msg || 'Request failed'
+    const error = new Error(message)
+    error.status = response.status
+    error.details = data
+    throw error
+  }
   return data
 }
 
@@ -53,6 +59,7 @@ export const api = {
   airtime: {
     getSettings: () => request('GET', '/airtime/settings'),
     saveSettings: (data) => request('POST', '/airtime/settings', data),
+    estimate: (amount) => request('POST', '/airtime/estimate', { amount }),
   },
 }
 

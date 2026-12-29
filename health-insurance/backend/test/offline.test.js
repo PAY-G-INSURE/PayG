@@ -77,7 +77,7 @@ test('OTP configuration failures return 503 without consuming attempts', async (
   try {
     const send = await fetch(`${base}/api/auth/send-otp`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone: '08012345678' }),
+      body: JSON.stringify({ email: 'paygcontact1@gmail.com' }),
     })
     assert.equal(send.status, 503)
     assert.match((await send.json()).message, /not configured/i)
@@ -85,7 +85,7 @@ test('OTP configuration failures return 503 without consuming attempts', async (
 
     const verify = await fetch(`${base}/api/auth/verify-otp`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone: '08012345678', otp: '1234' }),
+      body: JSON.stringify({ email: 'paygcontact1@gmail.com', otp: '1234' }),
     })
     assert.equal(verify.status, 503)
     assert.match((await verify.json()).message, /not configured/i)
@@ -122,7 +122,7 @@ test('expired OTPs do not consume verification attempts', async () => {
   try {
     const response = await fetch(`${base}/api/auth/verify-otp`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone: '08012345678', otp: '1234' }),
+      body: JSON.stringify({ email: 'paygcontact1@gmail.com', otp: '1234' }),
     })
     assert.equal(response.status, 400)
     assert.match((await response.json()).message, /expired/i)

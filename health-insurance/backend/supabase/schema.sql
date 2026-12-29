@@ -70,7 +70,7 @@ create table if not exists public.claims (
   hospital text not null,
   "treatmentDate" timestamptz not null,
   "amountClaimed" numeric(12,2) not null check ("amountClaimed" >= 100),
-  "amountApproved" numeric(12,2) not null default 0,
+  "amountApproved" numeric(12,2) not null default 0 check ("amountApproved" >= 0 and "amountApproved" <= "amountClaimed"),
   status text not null default 'submitted' check (status in ('submitted','under_review','approved','rejected','paid')),
   "reviewNote" text,
   "reviewedBy" text,
@@ -101,7 +101,7 @@ create index if not exists notifications_unread_idx on public.notifications ("us
 
 -- Atomic, idempotent Paystack settlement. A transaction and its wallet credit
 -- are committed together, so concurrent verify + webhook requests cannot pay twice.
-drop function if exists public.finalize_paystack_payment(text, uuid, numeric, text);
+drop function if exists public.finalize_paystack_payment(text, uuid, numeric, numeric, text);
 create or replace function public.finalize_paystack_payment(
   p_reference text,
   p_user_id uuid,

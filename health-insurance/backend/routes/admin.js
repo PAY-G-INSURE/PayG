@@ -6,6 +6,7 @@ const { body, validationResult } = require('express-validator')
 const { db } = require('../utils/db')
 const { protectAdmin } = require('../middleware/adminAuth')
 const { sendSMS } = require('../utils/sms')
+const { sendEmail } = require('../utils/email')
 const { createNotification } = require('../utils/notifications')
 
 const router = express.Router()
@@ -13,6 +14,7 @@ const loginLimit = rateLimit({ windowMs: 15 * 60 * 1000, max: 5, message: { succ
 
 const titleCase = value => String(value || '').split('_').map(part => part ? part[0].toUpperCase() + part.slice(1) : '').join(' ')
 const statusKey = value => String(value || '').toLowerCase().replaceAll(' ', '_')
+const escapeHtml = value => String(value || '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char])
 
 async function allRows(table, select = '*') {
   const rows = []
@@ -163,8 +165,19 @@ router.patch('/claims/:id', [
     const existing = await db.select('claims', { id: `eq.${req.params.id}`, limit: 1 })
     if (!existing[0]) return res.status(404).json({ success: false, message: 'Claim not found' })
     const claim = existing[0]
+    const nextStatus = statusKey(req.body.status)
+    const allowedNext = {
+      submitted: ['under_review', 'approved', 'rejected'],
+      under_review: ['approved', 'rejected'],
+      approved: ['paid'],
+      rejected: [],
+      paid: [],
+    }
+    if (nextStatus !== claim.status && !(allowedNext[claim.status] || []).includes(nextStatus)) {
+      return res.status(409).json({ success: false, message: `Claim cannot move from ${titleCase(claim.status)} to ${titleCase(nextStatus)}.` })
+    }
     const patch = {
-      status: statusKey(req.body.status), reviewNote: req.body.reviewNote || null,
+      status: nextStatus, reviewNote: req.body.reviewNote || null,
       reviewedBy: req.admin.username, reviewedAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
     }
     if (req.body.amountApproved !== undefined) {
@@ -183,12 +196,12 @@ router.patch('/claims/:id', [
     }
     const rows = await db.update('claims', { id: `eq.${claim.id}` }, patch)
     const updated = rows[0]
-    if (updated && ['approved', 'rejected'].includes(updated.status)) {
+    if (updated && updated.status !== claim.status) {
       const user = (await db.select('users', { id: `eq.${claim.userId}`, limit: 1 }))[0]
-      if (user?.phone) await sendSMS(user.phone, updated.status === 'approved'
-        ? `PAYG: Claim ${claim.ref} approved. We will update you on payment.`
-        : `PAYG: Claim ${claim.ref} was not approved. ${updated.reviewNote || 'Contact support for details.'}`)
-      await createNotification(claim.userId, 'claim', updated.status === 'approved' ? 'Claim approved' : 'Claim not approved', updated.reviewNote || `Your claim ${claim.ref} was ${updated.status}.`)
+      const title = `Claim ${titleCase(updated.status)}`
+      const body = updated.reviewNote || `Your claim ${claim.ref} is now ${titleCase(updated.status)}.`
+      if (user?.email) await sendEmail({ to: user.email, subject: `PAYG ${title.toLowerCase()}: ${claim.ref}`, text: `${body}\n\nClaim submission and PAYG review do not confirm insurer eligibility or payment.`, html: `<p>${escapeHtml(body)}</p><p>Claim submission and PAYG review do not confirm insurer eligibility or payment.</p>` })
+      await createNotification(claim.userId, 'claim', title, body)
     }
     res.json({ success: true, claim: { ...updated, _id: updated.id, id: updated.ref, status: titleCase(updated.status), amount: Number(updated.amountClaimed), date: updated.treatmentDate } })
   } catch (error) { next(error) }

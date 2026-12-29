@@ -5,9 +5,9 @@ import AppLayout from '../components/AppLayout.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 
 const plans = [
-  { id: 1, name: 'Basic', price: 500 },
-  { id: 2, name: 'Standard', price: 1000 },
-  { id: 3, name: 'Premium', price: 2000 },
+  { id: 1, name: 'Basic', price: 500, airtimePercentage: 10 },
+  { id: 2, name: 'Standard', price: 1000, airtimePercentage: 20 },
+  { id: 3, name: 'Premium', price: 2000, airtimePercentage: 40 },
 ]
 
 export default function Plans() {
@@ -35,19 +35,20 @@ export default function Plans() {
 
   return <AppLayout>
     <PageHeader title="Health plan funding tiers" subtitle="Review the current app amounts before choosing a tier." />
-    <main className="min-h-screen px-6 py-8 pb-36" style={{ background: 'var(--bg)', color: 'var(--text)' }}>
+    <main className="min-h-screen px-6 py-8 pb-36" style={{ background: 'var(--bg)', color: '#FFFFFF' }}>
       <div className="max-w-4xl mx-auto">
-        <p role="note" className="mb-6 p-4 rounded-xl" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
-          These amounts are app funding tiers. Benefits, prices, and policy activation still require confirmation from the insurer. A funded wallet alone does not prove insurance coverage.
+        <p role="note" className="mb-6 p-4 rounded-xl" style={{ background: 'var(--surface)', border: '1px solid var(--border)', color: '#FFFFFF' }}>
+          Airtime deductions use the percentage shown on each plan. Website wallet top-ups use a separate payment calculation. Benefits and policy activation still require confirmation from the insurer.
         </p>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {plans.map(plan => <button key={plan.id} type="button" onClick={() => setSelectedId(plan.id)}
             aria-pressed={choice === plan.id}
             className="text-left p-6 rounded-2xl border"
-            style={{ background: 'var(--surface)', borderColor: choice === plan.id ? 'var(--primary-light)' : 'var(--border)', color: 'var(--text)' }}>
+            style={{ background: 'var(--surface)', borderColor: choice === plan.id ? 'var(--primary-light)' : 'var(--border)', color: '#FFFFFF' }}>
             <strong className="block text-xl mb-2">{plan.name}</strong>
-            <span className="block text-2xl font-bold">₦{plan.price.toLocaleString()} <small className="text-sm font-normal">funding target</small></span>
-            {currentId === plan.id && <span className="block mt-4 text-sm">Current tier</span>}
+            <span className="block text-2xl font-bold">{plan.airtimePercentage}% <small className="text-sm font-normal">airtime deduction</small></span>
+            <span className="block mt-2 text-sm" style={{ color: '#D7E3DB' }}>Website funding target: ₦{plan.price.toLocaleString()}</span>
+            {currentId === plan.id && <span className="block mt-4 text-sm" style={{ color: '#A6EDAA' }}>Current tier</span>}
           </button>)}
         </div>
         {error && <p role="alert" className="mt-6" style={{ color: 'var(--orange)' }}>{error}</p>}
