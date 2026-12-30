@@ -61,6 +61,7 @@ const css = `
     font-family: inherit; font-size: 13px; font-weight: 700; transition: all 0.18s; }
   .auth-tab.active { background: ${T.s1}; color: ${T.ink}; box-shadow: 0 1px 6px rgba(0,0,0,0.4); }
   .auth-tab.inactive { background: transparent; color: ${T.muted}; }
+  .auth-tab:disabled { cursor: not-allowed; opacity: .65; }
   .teal-btn {
     width: 100%; background: ${T.t6};
     color: #FFFFFF; font-weight: 800; font-size: 15px; font-family: inherit;
@@ -85,6 +86,7 @@ export default function Auth() {
   const [value, setValue]     = useState('')
   const [otp, setOtp]         = useState(['', '', '', ''])
   const [devCode, setDevCode] = useState(null)
+  const [otpToken, setOtpToken] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError]     = useState('')
   const [resendTimer, setResendTimer] = useState(0)
@@ -146,6 +148,7 @@ export default function Auth() {
       const contact = { email: value.trim().toLowerCase() }
       const data = await api.auth.sendOtp(contact)
       setDevCode(data.devOtp || null)
+      setOtpToken(data.otpToken || null)
       const expiresAt = data.expiresAt ? new Date(data.expiresAt).getTime() : Date.now() + 10 * 60 * 1000
       setOtpExpiresAt(expiresAt)
       setOtpSecondsLeft(Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000)))
@@ -191,7 +194,7 @@ export default function Auth() {
     setError(''); setLoading(true)
     try {
       const contact = { email: value.trim().toLowerCase() }
-      const data = await api.auth.verifyOtp(contact, code)
+      const data = await api.auth.verifyOtp({ ...contact, otpToken }, code)
       if (data.token) localStorage.setItem('payg_token', data.token)
       login({ id: data.user.id, phone: data.user.phone, email: data.user.email,
         firstName: data.user.firstName, lastName: data.user.lastName, isOnboarded: data.user.isOnboarded })
@@ -269,6 +272,10 @@ export default function Auth() {
               aria-invalid={Boolean(error)}
               className="auth-input" style={{ marginBottom: 4 }}
             />
+
+            <p style={{ color: T.muted, fontSize: 12, marginTop: 8, lineHeight: 1.5 }}>
+              We’ll email you a one-time verification code. We’ll collect your phone number during account setup.
+            </p>
 
             {error && (
               <p role="alert" style={{ color: '#F87171', fontSize: 12, marginTop: 6, marginBottom: 4,
