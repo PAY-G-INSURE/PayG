@@ -61,6 +61,15 @@ const heroSlides = [
 
 function DeferredLogo({ className = '', scale, environment = true, intro = false }) {
   const [ready, setReady] = useState(false)
+  const [tilt, setTilt] = useState(true)
+
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 768px)')
+    const updateTilt = () => setTilt(!media.matches)
+    updateTilt()
+    media.addEventListener('change', updateTilt)
+    return () => media.removeEventListener('change', updateTilt)
+  }, [])
 
   return (
     <div className={`logo-visual ${intro ? 'logo-visual--intro' : ''} ${className}`} aria-hidden="true">
@@ -69,6 +78,7 @@ function DeferredLogo({ className = '', scale, environment = true, intro = false
           <LogoScene
             scale={scale}
             environment={environment}
+            tilt={tilt}
             onReady={() => setReady(true)}
           />
         </Suspense>

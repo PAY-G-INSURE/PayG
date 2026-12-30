@@ -34,7 +34,7 @@ function getLogoGeometry() {
 // The intro animation can now overlap the network and geometry work.
 void getLogoGeometry().catch(() => {})
 
-function AnimatedLogo({ scale, onReady }) {
+function AnimatedLogo({ scale, onReady, tilt = true }) {
   const groupRef = useRef()
   const [geometry, setGeometry] = useState(null)
 
@@ -53,8 +53,10 @@ function AnimatedLogo({ scale, onReady }) {
   useFrame(({ pointer }) => {
     if (!groupRef.current) return
     groupRef.current.rotation.y += 0.008
-    groupRef.current.rotation.x += (pointer.y * 0.12 - groupRef.current.rotation.x) * 0.035
-    groupRef.current.rotation.z += (-pointer.x * 0.08 - groupRef.current.rotation.z) * 0.035
+    const targetX = tilt ? pointer.y * 0.12 : 0
+    const targetZ = tilt ? -pointer.x * 0.08 : 0
+    groupRef.current.rotation.x += (targetX - groupRef.current.rotation.x) * 0.035
+    groupRef.current.rotation.z += (targetZ - groupRef.current.rotation.z) * 0.035
   })
 
   if (!geometry) return null
@@ -74,7 +76,7 @@ function AnimatedLogo({ scale, onReady }) {
   )
 }
 
-export default function LogoScene({ scale = [0.006, -0.006, 0.006], onReady, environment = true }) {
+export default function LogoScene({ scale = [0.006, -0.006, 0.006], onReady, environment = true, tilt = true }) {
   return (
     <Canvas
       camera={{ position: [0, 0, 4.5], fov: 42 }}
@@ -87,7 +89,7 @@ export default function LogoScene({ scale = [0.006, -0.006, 0.006], onReady, env
       <pointLight position={[-5, -4, -2]} intensity={1.5} color="#9ea9bf" />
       <spotLight position={[0, 8, 5]} angle={.3} penumbra={1} intensity={4} color="#ffffff" />
       <Suspense fallback={null}>
-        <AnimatedLogo scale={scale} onReady={onReady} />
+        <AnimatedLogo scale={scale} onReady={onReady} tilt={tilt} />
         {environment && <Environment preset="studio" />}
       </Suspense>
     </Canvas>
