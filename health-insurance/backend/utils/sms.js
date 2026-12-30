@@ -25,12 +25,15 @@ function getClient() {
 }
 
 /**
- * Normalise Nigerian numbers to international format.
- * 08012345678 → +2348012345678
+ * Normalise Nigerian numbers to international format while preserving other
+ * international numbers. Africa's Talking expects E.164-style numbers.
  */
 function normalisePhone(phone) {
-  if (!phone) return phone;
-  const digits = phone.replace(/\D/g, "");
+  if (typeof phone !== "string") return phone;
+  const value = phone.trim();
+  if (!value) return value;
+  if (value.startsWith("+")) return `+${value.slice(1).replace(/\D/g, "")}`;
+  const digits = value.replace(/\D/g, "");
   if (digits.startsWith("234")) return `+${digits}`;
   if (digits.startsWith("0")) return `+234${digits.slice(1)}`;
   return `+${digits}`;
@@ -58,10 +61,13 @@ async function sendSMS(to, body) {
   }
 
   try {
+    const senderId = process.env.AT_SENDER_ID?.trim();
     const result = await sms.send({
       to: [phone],
       message: body,
-      from: process.env.AT_SENDER_ID || "PAYG",
+      // Sandbox messages do not use a sender ID. Production sender IDs must
+      // be explicitly approved and configured in the Africa's Talking app.
+      ...(senderId ? { from: senderId } : {}),
     });
     console.log("SMS sent:", JSON.stringify(result));
     return { success: true, result };

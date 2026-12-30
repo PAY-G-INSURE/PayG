@@ -7,7 +7,7 @@ Express API for the PAYG Health Insurance frontend. Persistent application data 
 1. Create a Supabase project.
 2. In Supabase Dashboard > SQL Editor, run [`supabase/schema.sql`](supabase/schema.sql).
 3. Copy `.env.example` to `.env` and set `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `JWT_SECRET`.
-4. Add the Paystack and Africa's Talking credentials for the integrations you want to exercise.
+4. Add the Paystack and Africa's Talking credentials for the integrations you want to exercise. For SMS sandbox testing, use the API key from the Africa's Talking Sandbox app, set `AT_USERNAME=sandbox`, and leave `AT_SENDER_ID` blank.
 5. Run `npm install`, then `npm run dev`.
 6. Open `http://localhost:5000/health` and confirm `db` reports `connected`.
 
@@ -53,7 +53,7 @@ Generate an admin password hash locally with `node -e "console.log(require('bcry
 
 ## Africa's Talking notes
 
-- SMS requires valid AT API credentials and an approved sender ID.
+- For sandbox SMS, use the Sandbox app API key and the fixed username `sandbox`; sandbox messages do not need a sender ID. For production SMS, use the production app credentials and configure an approved sender ID.
 - Set `AT_USSD_CALLBACK_TOKEN` to a long random value and set the USSD callback URL to `https://<production-domain>/api/ussd?token=<encoded-token>` in the AT dashboard.
 - Standard USSD session charging is not a callback confirming a separate wallet payment. USSD airtime top-ups and direct deduction callbacks are disabled; users can fund wallets using Paystack until a carrier-approved billing service can verify actual charges.
 - The USSD callback itself is not proof of a carrier airtime charge. The existing USSD top-up path must not be treated as real reverse billing unless the selected carrier product provides a verified charge result. Africa's Talking airtime send API distributes airtime; it does not deduct a user's balance.
