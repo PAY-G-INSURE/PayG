@@ -34,8 +34,8 @@ export default function Plans() {
   }
 
   return <AppLayout>
-    <PageHeader title="Health plan funding tiers" subtitle="Review the current app amounts before choosing a tier." />
-    <main className="min-h-screen px-6 py-8 pb-36" style={{ background: 'var(--bg)', color: 'var(--text)' }}>
+    <PageHeader title="Health plan funding tiers" subtitle="Review the current app amounts before choosing a tier." subtitleColor="#fff" />
+    <main className="min-h-screen px-6 py-8 pb-36" style={{ background: 'var(--bg)', color: '#fff' }}>
       <div className="max-w-4xl mx-auto">
         <p role="note" className="mb-6 p-4 rounded-xl" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
           These amounts are app funding tiers. Benefits, prices, and policy activation still require confirmation from the insurer. A funded wallet alone does not prove insurance coverage.

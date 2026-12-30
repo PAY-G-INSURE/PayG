@@ -23,7 +23,7 @@ Configure each package's environment from its `.env.example` before connecting e
 
 The repository root is one Vercel Services project with three independently built services: the marketing site at `/`, the insurance app at `/health-insurance/`, and the Express API at `/api/`. Keep the Vercel Root Directory at the repository root and set the project framework to **Services**. `vercel.json` declares each service and routes requests on the shared domain. The health frontend uses same-origin `/api` requests by default, so it needs no separate API hostname.
 
-Set `VITE_PAYSTACK_PUBLIC_KEY` in Vercel for the frontend build. Leave `VITE_API_BASE_URL` unset so the insurance app uses same-origin `/api`. Configure the API service's Supabase, JWT, admin, Paystack secret, Africa's Talking, and `FRONTEND_URL` values in Vercel's environment settings. Keep server secrets out of all `VITE_` variables. After setting the variables, redeploy to apply them.
+Set `VITE_PAYSTACK_PUBLIC_KEY` on the `payg_health` Vercel service for the insurance frontend build (or on the separate `payg-health` project if deployed independently). Use the matching test/live public key for the environment and redeploy after changing it; Vite embeds this value at build time. Leave `VITE_API_BASE_URL` unset so the insurance app uses same-origin `/api`. Configure the API service's Supabase, JWT, admin, Paystack secret, Africa's Talking, and `FRONTEND_URL` values in Vercel's environment settings. Keep server secrets out of all `VITE_` variables.
 
 ### Separate health-insurance frontend
 

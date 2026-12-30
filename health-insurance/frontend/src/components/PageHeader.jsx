@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 
-export default function PageHeader({ title, subtitle, back = true, right }) {
+export default function PageHeader({ title, subtitle, subtitleColor = 'var(--ink-muted)', back = true, right }) {
   const navigate = useNavigate()
   return (
     <div
@@ -28,7 +28,7 @@ export default function PageHeader({ title, subtitle, back = true, right }) {
             {title}
           </h1>
           {subtitle && (
-            <p className="text-sm mt-0.5" style={{ color: 'var(--ink-muted)' }}>
+            <p className="text-sm mt-0.5" style={{ color: subtitleColor }}>
               {subtitle}
             </p>
           )}
