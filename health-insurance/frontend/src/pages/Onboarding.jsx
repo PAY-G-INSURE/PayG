@@ -78,7 +78,7 @@ export default function Onboarding() {
   const { login, changePlan } = useApp()
   const [step, setStep] = useState(0)
   const [form, setForm] = useState({
-    firstName: '', lastName: '', dob: '', gender: '',
+    firstName: '', lastName: '', phone: '', dob: '', gender: '',
     kinName: '', kinPhone: '', kinRelation: '', plan: 'Standard',
   })
   const [errors, setErrors] = useState({})
@@ -89,6 +89,7 @@ export default function Onboarding() {
     const e = {}
     if (!form.firstName.trim()) e.firstName = 'Required'
     if (!form.lastName.trim())  e.lastName  = 'Required'
+    if (!/^0[789]\d{9}$/.test(form.phone)) e.phone = 'Enter a valid Nigerian phone number'
     if (!form.dob)               e.dob       = 'Required'
     if (!form.gender)            e.gender    = 'Required'
     setErrors(e); return Object.keys(e).length === 0
@@ -109,7 +110,7 @@ export default function Onboarding() {
 
       try {
         const profile = await api.auth.updateProfile({
-          firstName: form.firstName, lastName: form.lastName, dateOfBirth: form.dob, gender: form.gender,
+          firstName: form.firstName, lastName: form.lastName, phone: form.phone, dateOfBirth: form.dob, gender: form.gender,
           kinName: form.kinName, kinPhone: form.kinPhone, kinRelation: form.kinRelation,
         })
         await changePlan(form.plan === 'Basic' ? 1 : form.plan === 'Standard' ? 2 : 3)
@@ -255,6 +256,14 @@ export default function Onboarding() {
                     {errors[k] && <p className="err-msg">{errors[k]}</p>}
                   </div>
                 ))}
+              </div>
+
+              <div style={{ marginBottom: 16 }}>
+                <label className="label">Phone Number</label>
+                <input type="tel" inputMode="numeric" value={form.phone}
+                  onChange={e => set('phone', e.target.value.replace(/\D/g, '').slice(0, 11))}
+                  placeholder="08012345678" className={`ob-input${errors.phone ? ' err' : ''}`} />
+                {errors.phone && <p className="err-msg">{errors.phone}</p>}
               </div>
 
               <div style={{ marginBottom: 16 }}>
