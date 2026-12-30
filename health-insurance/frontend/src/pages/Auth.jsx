@@ -81,7 +81,6 @@ const css = `
 `
 
 export default function Auth() {
-  const [mode, setMode]       = useState('phone')
   const [step, setStep]       = useState('input')
   const [value, setValue]     = useState('')
   const [otp, setOtp]         = useState(['', '', '', ''])
@@ -123,14 +122,8 @@ export default function Auth() {
   }, [step, otpExpiresAt])
 
   const validate = () => {
-    if (mode === 'phone') {
-      if (!/^0[789]\d{9}$/.test(value.replace(/\s/g, '')))
-        return 'Enter a valid Nigerian number — e.g. 08012345678'
-    }
-    if (mode === 'email') {
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))
-        return 'Enter a valid email address'
-    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()))
+      return 'Enter a valid email address'
     return null
   }
 
@@ -150,7 +143,7 @@ export default function Auth() {
     if (err) { setError(err); return }
     setError(''); setLoading(true)
     try {
-      const contact = mode === 'phone' ? { phone: value } : { email: value }
+      const contact = { email: value.trim().toLowerCase() }
       const data = await api.auth.sendOtp(contact)
       setDevCode(data.devOtp || null)
       const expiresAt = data.expiresAt ? new Date(data.expiresAt).getTime() : Date.now() + 10 * 60 * 1000
@@ -197,7 +190,7 @@ export default function Auth() {
     if (code.length < 4) { setError('Enter the 4-digit code'); return }
     setError(''); setLoading(true)
     try {
-      const contact = mode === 'phone' ? { phone: value } : { email: value }
+      const contact = { email: value.trim().toLowerCase() }
       const data = await api.auth.verifyOtp(contact, code)
       if (data.token) localStorage.setItem('payg_token', data.token)
       login({ id: data.user.id, phone: data.user.phone, email: data.user.email,
@@ -266,53 +259,16 @@ export default function Auth() {
             <h1 style={{ fontWeight: 900, fontSize: 32, marginBottom: 6, letterSpacing: -1 }}>Welcome! 👋</h1>
             <p style={{ color: T.muted, marginBottom: 28, fontSize: 15 }}>Sign in or create your account</p>
 
-            {/* Tab toggle */}
-            <div style={{
-              display: 'flex', background: T.s2, border: `1px solid ${T.border}`,
-              borderRadius: 13, padding: 4, marginBottom: 24,
-            }}>
-              {[['phone', 'smartphone', 'Phone'], ['email', 'mail', 'Email']].map(([m, ic, lb]) => (
-                <button key={m}
-                  onClick={() => { setMode(m); setValue(''); setError('') }}
-                  className={`auth-tab ${mode === m ? 'active' : 'inactive'}`}>
-                  <span className="icon-o" style={{ fontSize: 16 }}>{ic}</span> {lb}
-                </button>
-              ))}
-            </div>
-
-            <label className="label">{mode === 'phone' ? 'Phone Number' : 'Email Address'}</label>
-
-            {mode === 'phone' ? (
-              <div style={{ display: 'flex', gap: 8, marginBottom: 4 }}>
-                <div style={{
-                  display: 'flex', alignItems: 'center', gap: 6,
-                  background: T.s2, border: `1.5px solid ${T.border}`,
-                  borderRadius: 14, padding: '0 14px',
-                  fontSize: 14, fontWeight: 700, color: T.ink, whiteSpace: 'nowrap', flexShrink: 0,
-                }}>
-                  🇳🇬 +234
-                </div>
-                <input
-                  type="tel" value={value}
-                  onChange={e => { setValue(e.target.value.replace(/\D/g, '')); setError('') }}
-                  onKeyDown={e => e.key === 'Enter' && handleSend()}
-                  placeholder="08012345678" maxLength={11} autoFocus
-                  aria-label="Nigerian phone number"
-                  aria-invalid={Boolean(error)}
-                  className="auth-input" style={{ flex: 1 }}
-                />
-              </div>
-            ) : (
-              <input
-                type="email" value={value}
-                onChange={e => { setValue(e.target.value); setError('') }}
-                onKeyDown={e => e.key === 'Enter' && handleSend()}
-                placeholder="you@example.com" autoFocus
-                aria-label="Email address"
-                aria-invalid={Boolean(error)}
-                className="auth-input" style={{ marginBottom: 4 }}
-              />
-            )}
+            <label className="label">Email Address</label>
+            <input
+              type="email" value={value}
+              onChange={e => { setValue(e.target.value); setError('') }}
+              onKeyDown={e => e.key === 'Enter' && handleSend()}
+              placeholder="you@example.com" autoFocus
+              aria-label="Email address"
+              aria-invalid={Boolean(error)}
+              className="auth-input" style={{ marginBottom: 4 }}
+            />
 
             {error && (
               <p role="alert" style={{ color: '#F87171', fontSize: 12, marginTop: 6, marginBottom: 4,
@@ -345,7 +301,7 @@ export default function Auth() {
           <div style={{ flex: 1 }}>
             <p className="auth-step-kicker">Step 2 of 2 · Verify account</p>
             <h1 style={{ fontWeight: 900, fontSize: 30, marginBottom: 6, letterSpacing: -0.8 }}>
-              {mode === 'phone' ? 'Check your SMS 📱' : 'Check your inbox 📧'}
+              Check your inbox 📧
             </h1>
             <p style={{ color: T.muted, marginBottom: 24, fontSize: 15 }}>
               We sent a 4-digit code to{' '}
@@ -378,7 +334,7 @@ export default function Auth() {
                   {devCode}
                 </p>
                 <p style={{ fontSize: 10, color: '#D97706', marginTop: 4, paddingLeft: 22 }}>
-                  This only appears because no SMS provider is connected yet.
+                  This code is shown only in development mode.
                 </p>
               </button>
             )}
@@ -432,7 +388,7 @@ export default function Auth() {
               onClick={() => { setStep('input'); setOtp(['', '', '', '']); setDevCode(null); setError(''); setOtpExpiresAt(null); setOtpSecondsLeft(0); clearInterval(timerRef.current) }}
               style={{ width: '100%', background: 'none', border: 'none', cursor: 'pointer',
                 color: T.muted, fontSize: 14, padding: '10px 0' }}>
-              ← Change {mode === 'phone' ? 'phone number' : 'email'}
+              ← Change email
             </button>
           </div>
         )}
